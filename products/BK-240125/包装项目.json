@@ -1,0 +1,38 @@
+{
+  "operator": "",
+  "updatedAt": "2026/12/26 18:15:29",
+  "size": {
+    "length": "",
+    "width": "",
+    "height": ""
+  },
+  "material": {
+    "carton": "",
+    "buffer": "",
+    "tape": "",
+    "desc": "",
+    "images": [],
+    "selected": {}
+  },
+  "packing": {
+    "perBox": "",
+    "method": "",
+    "images": []
+  },
+  "steps": [
+    {
+      "text": "",
+      "images": [
+        "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/products/BK-240125/packing/packing_1798280104523_a9g8.jpg"
+      ]
+    },
+    {
+      "text": "来",
+      "images": [
+        "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/products/BK-240125/packing/packing_1798280118641_k4b2.jpg"
+      ]
+    }
+  ],
+  "notes": "",
+  "otherImages": []
+}
