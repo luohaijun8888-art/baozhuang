@@ -1409,9 +1409,10 @@ function renderSteps(){
   box.querySelectorAll('[data-sm-qty]').forEach(inp => {
     inp.oninput = () => {
       const st = stepOf(inp), [mi, si] = inp.dataset.smQty.split('-').map(Number);
-      const u = (st.materials || []).map(normalizeUsage).find(z => z.mi === mi && z.si === si);
-      if (!u) return;
-      u.qty = inp.value;
+      const k = (st.materials || []).findIndex(z => { const n = normalizeUsage(z); return n.mi === mi && n.si === si; });
+      if (k < 0) return;
+      const u = Object.assign(normalizeUsage(st.materials[k]), { qty: inp.value });
+      st.materials[k] = u;
       const row = inp.closest('.step-mat-row');
       const sp = ((form.materials[mi] || {}).specs[si] || {});
       const total = parseQty(sp.qty), q = parseQty(u.qty);
