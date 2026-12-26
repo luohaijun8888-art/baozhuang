@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>baozhuang · 包装项目</title>
-<meta name="bz-version" content="v2.1" />
+<meta name="bz-version" content="v3.0" />
 <meta name="theme-color" content="#0f1218" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
@@ -196,16 +196,43 @@
     .weight-row{grid-template-columns:1fr 1fr}
   }
   @media(min-width:561px){ .modal{height:auto} }
+  .mat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+  .mat-card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+  .mat-card .mat-img{height:110px;background:var(--panel);display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .mat-card .mat-img img{width:100%;height:100%;object-fit:cover}
+  .mat-card .mat-img .ph{color:var(--muted);font-size:12px}
+  .mat-card .mat-name{padding:8px 10px;font-weight:600;font-size:13px;word-break:break-all;flex:1}
+  .mat-card .mat-ops{display:flex;gap:5px;padding:0 8px 8px;flex-wrap:wrap}
+  .mat-card .mat-ops button{min-height:40px;padding:5px 9px;font-size:11px}
+  .fm-list{display:flex;flex-direction:column;gap:10px}
+  .fm-row{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .fm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .fm-name{font-weight:600;display:flex;align-items:center;gap:8px}
+  .fm-thumb{width:28px;height:28px;border-radius:6px;object-fit:cover}
+  .fm-fields{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+  .fm-fields input{min-height:42px;padding:8px 10px;font-size:13px}
+  .step-mats{margin-top:10px}
+  .step-mats .chips{gap:6px}
+  .step-mats .chip{min-height:36px;padding:6px 11px;font-size:12px}
+  #mat-img-preview{margin:10px 0}
+  #mat-img-preview img{max-width:160px;max-height:120px;border-radius:8px;object-fit:contain;background:var(--panel2)}
+  @media(max-width:560px){
+    .mat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .mat-card .mat-img{height:95px}
+    .mat-card .mat-ops button{min-height:44px}
+    .fm-fields{grid-template-columns:1fr}
+    .step-mats .chip{min-height:44px}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>baozhuang <span class="ver">v2.1</span> <small id="count">已同步产品</small></h1>
+    <h1>baozhuang <span class="ver">v3.0</span> <small id="count">已同步产品</small></h1>
     <div class="head-btns">
       <button class="ghost" id="btn-theme" title="切换深色/浅色主题">浅色</button>
       <button class="ghost" id="btn-thumbs" title="为缺少缩略图的型号生成小图">补全缩略图</button>
-      <button class="ghost" id="btn-sync-mat">同步排产包材</button>
+      <button class="ghost" id="btn-mat-manager">包材管理</button>
       <button id="btn-sync">同步新增型号</button>
     </div>
   </header>
@@ -239,7 +266,7 @@
 <div class="mask" id="token-mask">
   <div class="modal small">
     <h2>填写 GitHub 令牌</h2>
-    <div class="sub">用于同步新增型号与排产包装材料、上传图片、保存包装项目或增删包材选项。令牌需要 <b>repo</b> 权限（可访问 paichan 仓库读取尺寸），只存本设备浏览器，不写进网页或仓库。</div>
+    <div class="sub">用于同步新增型号与排产包材、管理包材图片、上传图片、保存包装项目。令牌需要 <b>repo</b> 权限（可访问 paichan 仓库读取尺寸），只存本设备浏览器，不写进网页或仓库。</div>
     <input type="password" class="token-input" id="token" placeholder="粘贴 GitHub 令牌" autocomplete="off" />
     <label class="remember"><input type="checkbox" id="remember" checked />记住本机，下次不用再填</label>
     <div class="actions">
@@ -249,15 +276,46 @@
   </div>
 </div>
 
-<!-- 新增包材选项弹窗 -->
-<div class="mask" id="opt-mask">
+<!-- 包材管理弹窗（全部包材：图片 + 名称 + 增删改 + 同步排产包材 + 选包模式） -->
+<div class="mask" id="mat-mask" style="z-index:60">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="head-l">
+        <button class="ghost" id="mat-close">← 返回</button>
+        <h2>包材管理</h2>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="ghost" id="mat-sync">同步排产包材</button>
+        <button id="mat-add">＋ 新增包材</button>
+      </div>
+    </div>
+    <div class="sub" id="mat-sub">管理全部包材的图片与名称；可新增、编辑、删除，或从排产仓库同步新增包材。</div>
+    <div class="toolbar" style="margin-top:12px">
+      <input type="text" id="mat-search" placeholder="搜索包材名称…" />
+    </div>
+    <div class="mat-grid" id="mat-grid"></div>
+  </div>
+</div>
+
+<!-- 新增/编辑单个包材弹窗 -->
+<div class="mask" id="mat-edit-mask" style="z-index:70">
   <div class="modal small">
-    <h2 id="opt-title">添加包材选项</h2>
-    <div class="sub">添加后存进 baozhuang 仓库，所有人的手机下次打开都能看到。</div>
-    <input type="text" class="token-input" id="opt-name" placeholder="输入包材名称，例如：五层加硬纸箱" />
+    <h2 id="mat-edit-title">新增包材</h2>
+    <div class="sub">保存后存进 baozhuang 仓库，所有人的手机都能看到。</div>
+    <div class="field" style="margin-top:12px">
+      <label>包材名称</label>
+      <input type="text" id="mat-name" placeholder="例如：天地盖纸箱 / 泡沫板" />
+    </div>
+    <div class="field-title">包材图片</div>
+    <div id="mat-img-preview"></div>
+    <button class="ghost mini" id="mat-img-clear" style="display:none;margin-bottom:6px">移除图片</button>
+    <div class="upload-row">
+      <label class="upload">＋ 相册选图<input type="file" accept="image/*" data-mat-img="1" /></label>
+      <label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-mat-img="1" /></label>
+    </div>
     <div class="actions">
-      <button class="ghost" id="opt-cancel">取消</button>
-      <button id="opt-ok">添加</button>
+      <button class="ghost" id="mat-edit-cancel">取消</button>
+      <button id="mat-edit-ok">保存</button>
     </div>
   </div>
 </div>
@@ -319,19 +377,32 @@
         <h3>包材</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="ghost mini" id="btn-copy-prev">复用上一个型号</button>
-          <button class="ghost mini" id="btn-manage-opts">管理选项</button>
+          <button class="mini" id="btn-pick-material">＋ 添加包材</button>
         </div>
       </div>
-      <div class="opt-nav" id="opt-nav"></div>
-      <div id="opt-groups"></div>
-      <div class="field"><input type="text" id="f-carton" placeholder="外箱规格 / 箱型（补充填写）" /></div>
-      <div class="field"><input type="text" id="f-buffer" placeholder="缓冲材料（补充填写）" /></div>
-      <div class="field"><input type="text" id="f-tape" placeholder="胶带 / 标签（补充填写）" /></div>
-      <div class="field"><textarea id="f-material-desc" placeholder="包材补充说明"></textarea></div>
+      <div class="sub" style="margin-bottom:10px">点「＋ 添加包材」从包材管理点选，再填写规格尺寸与数量（如：5层纸 1500*650*180，数量 1个）。</div>
+      <div class="fm-list" id="form-materials"></div>
+      <div class="sub" id="fm-empty">还没有添加包材。</div>
       <div class="imgblock" id="img-material"></div>
       <div class="upload-row">
         <label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-target="material" /></label>
         <label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-target="material" /></label>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>包装步骤</h3>
+      <div class="quick-box">
+        <div class="field-title">快速录入：一行写一步，点「生成步骤」自动拆好（每步可选本步用到的包材、上传图片）</div>
+        <textarea id="steps-quick" placeholder="例如：&#10;产品平放，四角套护角&#10;包珍珠棉，贴易碎标签&#10;装入五层纸箱并封胶带"></textarea>
+        <div class="quick-actions"><button class="ghost" id="btn-steps-gen">生成步骤</button></div>
+      </div>
+      <div id="steps"></div>
+      <button class="ghost" id="btn-add-step">＋ 添加一步</button>
+      <div class="imgblock" id="img-other"></div>
+      <div class="upload-row">
+        <label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-target="other" /></label>
+        <label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-target="other" /></label>
       </div>
     </div>
 
@@ -343,22 +414,6 @@
       <div class="upload-row">
         <label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-target="packing" /></label>
         <label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-target="packing" /></label>
-      </div>
-    </div>
-
-    <div class="section">
-      <h3>装箱步骤</h3>
-      <div class="quick-box">
-        <div class="field-title">快速录入：一行写一步，点「生成步骤」自动拆好（可再补图、调顺序）</div>
-        <textarea id="steps-quick" placeholder="例如：&#10;产品平放，四角套护角&#10;包珍珠棉，贴易碎标签&#10;装入五层纸箱并封胶带"></textarea>
-        <div class="quick-actions"><button class="ghost" id="btn-steps-gen">生成步骤</button></div>
-      </div>
-      <div id="steps"></div>
-      <button class="ghost" id="btn-add-step">＋ 添加一步</button>
-      <div class="imgblock" id="img-other"></div>
-      <div class="upload-row">
-        <label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-target="other" /></label>
-        <label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-target="other" /></label>
       </div>
     </div>
 
@@ -400,6 +455,8 @@ const TOKEN_KEY = 'baozhuang_github_token_v1';
 const DRAFT_PREFIX = 'baozhuang_draft_v2_';
 const OPTIONS_PATH = 'packing-options.json';
 const MATERIALS_PATH = 'materials/raw-materials.json';
+const LIB_PATH = 'materials.json';
+const MAT_IMG_DIR = 'materials/images/';
 const DEFAULT_OPTIONS = {
   '外箱': ['五层瓦楞纸箱','七层加强纸箱','三层瓦楞纸箱','纸箱+护角','木架','木箱','定制箱'],
   '缓冲材料': ['珍珠棉(EPE)','泡沫板','气泡膜','护角条','EPE护边','蜂窝纸','纸板隔断'],
@@ -411,10 +468,11 @@ let token = '';
 let models = [];
 let existingImages = new Map();
 let modelSize = new Map();
-let options = JSON.parse(JSON.stringify(DEFAULT_OPTIONS));
-let optionsSha = null;
-let manageOpts = false;
-let optGroup = '';
+let materialLib = [];
+let matPickMode = false;
+let matEditing = null;
+let matDraftImage = '';
+let matDraftB64 = '';
 let pendingAction = null;
 let activeModel = null;
 let form = blankForm();
@@ -490,8 +548,38 @@ function setupViewport(){
 function blankForm(){
   return { status:'draft', operator:'', updatedAt:'', netWeight:'', grossWeight:'',
     material:{carton:'',buffer:'',tape:'',desc:'',images:[],selected:{}},
+    materials:[],
     packing:{perBox:'',method:'',images:[]},
     steps:[], notes:'', otherImages:[] };
+}
+function migrateForm(f){
+  f = Object.assign(blankForm(), f || {});
+  f.material = Object.assign({carton:'',buffer:'',tape:'',desc:'',images:[],selected:{}}, f.material || {});
+  f.material.selected = f.material.selected || {};
+  f.packing = Object.assign({perBox:'',method:'',images:[]}, f.packing || {});
+  f.steps = Array.isArray(f.steps) ? f.steps : [];
+  f.steps.forEach(st => {
+    st.text = st.text || '';
+    st.images = Array.isArray(st.images) ? st.images : [];
+    st.materials = Array.isArray(st.materials) ? st.materials : [];
+  });
+  f.otherImages = Array.isArray(f.otherImages) ? f.otherImages : [];
+  if (!Array.isArray(f.materials)) f.materials = [];
+  if (!f.materials.length) {
+    const sel = f.material.selected || {};
+    const names = [];
+    Object.keys(sel).forEach(g => (sel[g] || []).forEach(n => names.push(n)));
+    ['carton','buffer','tape'].forEach(k => { if (f.material[k]) names.push(f.material[k]); });
+    f.materials = Array.from(new Set(names.filter(Boolean))).map(name => {
+      const hit = materialLib.find(m => m.name === name);
+      return { name, spec:'', qty:'', imageUrl: hit ? hit.imageUrl : '' };
+    });
+  }
+  f.materials.forEach(m => { m.spec = m.spec || ''; m.qty = m.qty || ''; m.name = m.name || ''; m.imageUrl = m.imageUrl || ''; });
+  return f;
+}
+function materialLine(m){
+  return m.name + (m.spec || m.qty ? '：' + [m.spec, m.qty ? '数量' + m.qty : ''].filter(Boolean).join(' ') : '');
 }
 function formatSize(sz){
   sz = sz || {};
@@ -631,72 +719,8 @@ async function fetchStaticJson(path){
   }
   return null;
 }
-async function loadOptions(){
-  const d = await fetchStaticJson(OPTIONS_PATH);
-  if (d && typeof d === 'object' && !Array.isArray(d)) { options = d; optionsSha = null; }
-  renderOptions();
-}
-async function saveOptions(msg){
-  if (!token) { askToken(() => saveOptions(msg)); return; }
-  const f = await getContents(TARGET_REPO, OPTIONS_PATH);
-  const r = await putFile(TARGET_REPO, OPTIONS_PATH, utf8B64(JSON.stringify(options, null, 2)), msg, (f && f.sha) || optionsSha);
-  optionsSha = r.content.sha;
-  renderOptions();
-}
-function renderOptions(){
-  $('btn-manage-opts').textContent = manageOpts ? '完成管理' : '管理选项';
-  const sel = form.material.selected || {};
-  const groups = Object.keys(options).filter(g => !g.startsWith('_'));
-  $('opt-nav').innerHTML = groups.map(g => '<button class="chip" data-jump="'+esc(g)+'">'+esc(g)+'</button>').join('');
-  $('opt-groups').innerHTML = groups.map(g =>
-    '<div class="opt-group" data-group="'+esc(g)+'"><div class="field-title">'+esc(g)+'</div><div class="chips">'
-    + (options[g] || []).map(v => {
-      const on = (sel[g] || []).includes(v);
-      return '<button class="chip'+(on?' on':'')+'" data-g="'+esc(g)+'" data-v="'+esc(v)+'">'
-        + esc(v) + (manageOpts ? '<span class="del" title="删除选项">×</span>' : '') + '</button>';
-    }).join('')
-    + '<button class="chip add" data-add="'+esc(g)+'">＋ 添加</button></div></div>'
-  ).join('');
-}
-function toggleOption(g, v){
-  if (!form.material.selected[g]) form.material.selected[g] = [];
-  const arr = form.material.selected[g];
-  const i = arr.indexOf(v);
-  if (i >= 0) arr.splice(i,1); else arr.push(v);
-  renderOptions();
-  renderStatusChips();
-  scheduleDraft();
-}
-function askAddOption(g){ optGroup = g; $('opt-title').textContent = '添加到「' + g + '」'; $('opt-name').value = ''; $('opt-mask').classList.add('show'); $('opt-name').focus(); }
-async function confirmAddOption(){
-  const v = $('opt-name').value.trim();
-  if (!v) { $('opt-name').focus(); return; }
-  if (!options[optGroup]) options[optGroup] = [];
-  if (options[optGroup].includes(v)) { setStatus('「' + v + '」已经在清单里了。', 'err'); $('opt-mask').classList.remove('show'); return; }
-  options[optGroup].push(v);
-  if (options._removed && options._removed[optGroup]) options._removed[optGroup] = options._removed[optGroup].filter(x => x !== v);
-  if (!form.material.selected[optGroup]) form.material.selected[optGroup] = [];
-  form.material.selected[optGroup].push(v);
-  $('opt-mask').classList.remove('show');
-  setStatus('正在保存包材清单…');
-  try { await saveOptions('新增包材选项：' + optGroup + ' / ' + v); setStatus('已添加「' + v + '」，大家下次打开就能看到。', 'ok'); renderOptions(); renderStatusChips(); }
-  catch(e) {
-    options[optGroup] = options[optGroup].filter(x => x !== v);
-    form.material.selected[optGroup] = form.material.selected[optGroup].filter(x => x !== v);
-    renderOptions();
-    setStatus('添加失败：' + e.message, 'err');
-  }
-}
-async function delOption(g, v){
-  if (!confirm('从共用清单里删除「' + v + '」？所有人的手机都会少这一项。')) return;
-  options[g] = (options[g] || []).filter(x => x !== v);
-  if (form.material.selected[g]) form.material.selected[g] = form.material.selected[g].filter(x => x !== v);
-  options._removed = options._removed || {};
-  options._removed[g] = Array.from(new Set((options._removed[g] || []).concat([v])));
-  try { await saveOptions('删除包材选项：' + g + ' / ' + v); setStatus('已删除「' + v + '」，后续同步不会再把它拉回来。', 'ok'); }
-  catch(e) { setStatus('删除失败：' + e.message, 'err'); }
-}
-
+/* ===== 包材库：全部包材图片与名称的独立管理 ===== */
+let removedMaterialNames = [];
 function classifyPackingMaterial(name){
   const s = String(name || '');
   if (/胶带|打包带|标签|箱唛|条码|缠绕膜|封箱/.test(s)) return '封箱/标签';
@@ -705,30 +729,174 @@ function classifyPackingMaterial(name){
   if (/纸箱|箱|纸皮|木架|木箱|瓦楞|周转箱/.test(s)) return '外箱';
   return '其他防护';
 }
-async function syncPackingOptions(){
+async function loadMaterials(){
+  const d = await fetchStaticJson(LIB_PATH);
+  let items = d && Array.isArray(d.items) ? d.items : null;
+  if (!items) {
+    const seed = await fetchStaticJson(OPTIONS_PATH);
+    items = [];
+    Object.keys(seed || {}).forEach(g => {
+      if (g.startsWith('_')) return;
+      (seed[g] || []).forEach(name => items.push({ id: 'm_' + Math.random().toString(36).slice(2, 9) + items.length, name, imageUrl: '', category: g }));
+    });
+  }
+  materialLib = items.map((m, i) => ({
+    id: m.id || ('m_seed_' + i),
+    name: m.name || '',
+    imageUrl: m.imageUrl || '',
+    category: m.category || classifyPackingMaterial(m.name),
+    createdAt: m.createdAt || ''
+  }));
+  renderMaterialManager();
+  if (activeModel && $('mask').classList.contains('show')) renderFormMaterials();
+}
+async function saveMaterials(msg){
+  if (!token) { askToken(() => saveMaterials(msg)); return false; }
+  const f = await getContents(TARGET_REPO, LIB_PATH);
+  const out = { version:1, updatedAt:new Date().toISOString(), items:materialLib };
+  await putFile(TARGET_REPO, LIB_PATH, utf8B64(JSON.stringify(out, null, 2)), msg, f && f.sha);
+  return true;
+}
+function renderMaterialManager(){
+  const q = ($('mat-search').value || '').trim().toLowerCase();
+  const list = materialLib.filter(m => !q || m.name.toLowerCase().includes(q));
+  $('mat-grid').innerHTML = list.length ? list.map(m =>
+    '<div class="mat-card" data-id="'+esc(m.id)+'">'
+    + '<div class="mat-img">' + (m.imageUrl ? '<img src="'+esc(localPreview.get(m.imageUrl) || m.imageUrl)+'" loading="lazy" alt="">' : '<span class="ph">无图片</span>') + '</div>'
+    + '<div class="mat-name">'+esc(m.name)+'</div>'
+    + '<div class="mat-ops">'
+    + (matPickMode ? '<button class="mini mat-pick">选用</button>' : '')
+    + '<button class="ghost mini mat-edit-btn">编辑</button>'
+    + '<button class="ghost mini mat-del-btn">删除</button>'
+    + '</div></div>'
+  ).join('') : '<div class="sub">没有匹配的包材。</div>';
+  $('mat-grid').querySelectorAll('.mat-pick').forEach(b => b.onclick = () => {
+    const m = materialLib.find(x => x.id === b.closest('.mat-card').dataset.id);
+    if (m) addFormMaterial(m);
+  });
+  $('mat-grid').querySelectorAll('.mat-edit-btn').forEach(b => b.onclick = () => openMatEditor(b.closest('.mat-card').dataset.id));
+  $('mat-grid').querySelectorAll('.mat-del-btn').forEach(b => b.onclick = () => delMaterial(b.closest('.mat-card').dataset.id));
+  $('mat-grid').querySelectorAll('.mat-img img').forEach(img => img.onclick = () => {
+    const m = materialLib.find(x => x.id === img.closest('.mat-card').dataset.id);
+    if (m && m.imageUrl) openLightbox([m.imageUrl], 0, null);
+  });
+}
+function openMaterialManager(pick){
+  matPickMode = !!pick;
+  $('mat-sub').textContent = pick
+    ? '点「选用」把包材加入当前产品的包材清单（可连续选多个，选完点「完成选用」返回填写规格尺寸与数量）'
+    : '管理全部包材的图片与名称；可新增、编辑、删除，或从排产仓库同步新增包材。';
+  $('mat-close').textContent = pick ? '完成选用' : '关闭';
+  $('mat-search').value = '';
+  renderMaterialManager();
+  $('mat-mask').classList.add('show');
+}
+function closeMaterialManager(){
+  $('mat-mask').classList.remove('show');
+  $('mat-edit-mask').classList.remove('show');
+  matPickMode = false;
+}
+function openMatEditor(id){
+  const m = materialLib.find(x => x.id === id) || null;
+  matEditing = m ? m.id : null;
+  $('mat-edit-title').textContent = m ? '编辑包材' : '新增包材';
+  $('mat-name').value = m ? m.name : '';
+  matDraftImage = m ? (m.imageUrl || '') : '';
+  matDraftB64 = '';
+  $('mat-img-clear').style.display = (m && m.imageUrl) ? '' : 'none';
+  renderMatEditorPreview();
+  $('mat-edit-mask').classList.add('show');
+  $('mat-name').focus();
+}
+function renderMatEditorPreview(){
+  $('mat-img-preview').innerHTML = matDraftImage ? '<img src="'+esc(localPreview.get(matDraftImage) || matDraftImage)+'" alt="">' : '<div class="sub">暂无图片</div>';
+  $('mat-img-clear').style.display = matDraftImage ? '' : 'none';
+}
+async function uploadMatImage(file){
+  if (!token) { askToken(() => uploadMatImage(file)); return; }
+  showToast('正在处理包材图片…', 'busy');
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = reject; fr.readAsDataURL(file);
+    });
+    const res = await resizeImage(dataUrl, 480, 0.8);
+    matDraftB64 = res.b64; matDraftImage = res.dataUrl;
+    renderMatEditorPreview();
+    showToast('图片已准备好，点「保存」生效。', 'ok');
+  } catch(e){ showToast('图片处理失败：' + e.message, 'err'); }
+}
+async function saveMatEditor(){
+  const name = $('mat-name').value.trim();
+  if (!name) { $('mat-name').focus(); return; }
+  if (!token) { askToken(saveMatEditor); return; }
+  let m = materialLib.find(x => x.id === matEditing);
+  const isNew = !m;
+  if (isNew) {
+    if (materialLib.some(x => x.name === name)) { showToast('包材库里已有「' + name + '」。', 'err'); return; }
+    m = { id:'m_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), name, imageUrl:'', category:classifyPackingMaterial(name), createdAt:new Date().toISOString() };
+    materialLib.push(m);
+  } else {
+    m.name = name; m.category = classifyPackingMaterial(name);
+  }
+  $('mat-edit-ok').disabled = true;
+  try {
+    if (matDraftB64) {
+      const path = MAT_IMG_DIR + m.id + '.jpg';
+      const old = await getContents(TARGET_REPO, path);
+      await putFile(TARGET_REPO, path, matDraftB64, '上传包材图片：' + name, old && old.sha);
+      m.imageUrl = rawUrl(TARGET_REPO, path) + '?t=' + Date.now();
+      localPreview.set(m.imageUrl, matDraftImage);
+    } else if (!matDraftImage) m.imageUrl = '';
+    removedMaterialNames = removedMaterialNames.filter(x => x !== name);
+    await saveMaterials((isNew ? '新增包材：' : '更新包材：') + name);
+    $('mat-edit-mask').classList.remove('show');
+    renderMaterialManager();
+    showToast((isNew ? '已新增' : '已更新') + '「' + name + '」。', 'ok');
+  } catch(e){ showToast('保存失败：' + e.message, 'err'); }
+  finally { $('mat-edit-ok').disabled = false; }
+}
+async function delMaterial(id){
+  const m = materialLib.find(x => x.id === id);
+  if (!m) return;
+  if (!confirm('从包材库删除「' + m.name + '」？已填写的产品包材清单不受影响。')) return;
+  const backup = materialLib.slice();
+  materialLib = materialLib.filter(x => x.id !== id);
+  if (!removedMaterialNames.includes(m.name)) removedMaterialNames.push(m.name);
+  try { await saveMaterials('删除包材：' + m.name); renderMaterialManager(); showToast('已删除「' + m.name + '」。', 'ok'); }
+  catch(e){ materialLib = backup; renderMaterialManager(); showToast('删除失败：' + e.message, 'err'); }
+}
+async function syncLibFromPaichan(){
   const f = await getContents(BACKUP_REPO, MATERIALS_PATH);
   if (!f || !f.content) return 0;
   let list = [];
   try { const d = JSON.parse(b64Utf8(f.content)); list = Array.isArray(d.materials) ? d.materials : []; } catch(e){ return 0; }
-  const removed = options._removed || {};
   let added = 0;
   for (const m of list) {
     if (!m || m.deleted_at || m.category !== '包装') continue;
     const name = String(m.name || '').trim();
-    if (!name) continue;
-    const g = classifyPackingMaterial(name);
-    if (!options[g]) options[g] = [];
-    if ((removed[g] || []).includes(name) || options[g].includes(name)) continue;
-    options[g].push(name);
+    if (!name || removedMaterialNames.includes(name) || materialLib.some(x => x.name === name)) continue;
+    materialLib.push({ id:'m_' + Date.now() + '_' + Math.random().toString(36).slice(2,6), name, imageUrl:'', category:classifyPackingMaterial(name), createdAt:new Date().toISOString() });
     added++;
   }
-  if (added) await saveOptions('同步排产包装材料：新增 ' + added + ' 项');
+  if (added) await saveMaterials('同步排产包材：新增 ' + added + ' 项');
   return added;
+}
+async function syncLibOnly(){
+  if (!token) { askToken(syncLibOnly); return; }
+  $('mat-sync').disabled = true;
+  setStatus('正在同步排产包材…');
+  try {
+    const n = await syncLibFromPaichan();
+    renderMaterialManager();
+    setStatus(n ? '同步完成：包材库新增 ' + n + ' 项。' : '同步完成：包材库已是最新。', 'ok');
+  } catch(e){ setStatus('同步失败：' + e.message, 'err'); }
+  $('mat-sync').disabled = false;
 }
 
 function buildKeywords(f){
   const mt = f.material || {}, pk = f.packing || {}, sel = mt.selected || {};
   const parts = [];
+  (f.materials || []).forEach(m => parts.push(m.name, m.spec, m.qty));
   Object.keys(sel).forEach(g => (sel[g] || []).forEach(v => parts.push(v)));
   parts.push(mt.carton, mt.buffer, mt.tape, mt.desc, pk.perBox, pk.method, f.notes);
   (f.steps || []).forEach(st => parts.push(st.text));
@@ -880,19 +1048,28 @@ function buildMd(name, f, productImg){
   if (f.grossWeight) s += '- 毛重（kg）：' + f.grossWeight + '\n';
   s += '\n';
   s += '## 包材\n\n';
-  s += '- 外箱：' + ([pick('外箱'), f.material.carton].filter(Boolean).join('；') || '待补充') + '\n';
-  s += '- 缓冲材料：' + ([pick('缓冲材料'), f.material.buffer].filter(Boolean).join('；') || '待补充') + '\n';
-  s += '- 胶带/标签：' + ([pick('封箱/标签'), f.material.tape].filter(Boolean).join('；') || '待补充') + '\n';
-  for (const g of Object.keys(sel)) {
-    if (!['外箱','缓冲材料','封箱/标签'].includes(g) && (sel[g] || []).length) s += '- ' + g + '：' + pick(g) + '\n';
+  if ((f.materials || []).length) {
+    s += f.materials.map(m => '- ' + materialLine(m)).join('\n') + '\n';
+  } else {
+    s += '- 外箱：' + ([pick('外箱'), f.material.carton].filter(Boolean).join('；') || '待补充') + '\n';
+    s += '- 缓冲材料：' + ([pick('缓冲材料'), f.material.buffer].filter(Boolean).join('；') || '待补充') + '\n';
+    s += '- 胶带/标签：' + ([pick('封箱/标签'), f.material.tape].filter(Boolean).join('；') || '待补充') + '\n';
+    for (const g of Object.keys(sel)) {
+      if (!['外箱','缓冲材料','封箱/标签'].includes(g) && (sel[g] || []).length) s += '- ' + g + '：' + pick(g) + '\n';
+    }
+    if (f.material.desc) s += '\n' + f.material.desc + '\n';
   }
-  if (f.material.desc) s += '\n' + f.material.desc + '\n';
   if (f.material.images.length) s += '\n' + imgLine(f.material.images, name) + '\n';
+  s += '\n## 装箱步骤\n\n';
+  s += (f.steps.length ? f.steps.map((st,i) => {
+    const used = (st.materials || []).map(mi => (f.materials || [])[mi]).filter(Boolean).map(m => m.name);
+    return (i+1) + '. ' + (st.text || '')
+      + (used.length ? '\n   - 本步包材：' + used.join('、') : '')
+      + (st.images.length ? '\n\n' + imgLine(st.images, name) + '\n' : '');
+  }).join('\n') : '1. 待补充') + '\n';
   s += '\n## 装箱方式\n\n- 每箱数量：' + (f.packing.perBox || '待补充') + '\n';
   if (f.packing.method) s += '\n' + f.packing.method + '\n';
   if (f.packing.images.length) s += '\n' + imgLine(f.packing.images, name) + '\n';
-  s += '\n## 装箱步骤\n\n';
-  s += (f.steps.length ? f.steps.map((st,i) => (i+1) + '. ' + (st.text || '') + (st.images.length ? '\n\n' + imgLine(st.images, name) + '\n' : '')).join('\n') : '1. 待补充') + '\n';
   s += '\n## 备注说明\n\n' + (f.notes || '（无）') + '\n';
   if (f.otherImages.length) s += '\n## 其他图片\n\n' + imgLine(f.otherImages, name) + '\n';
   return s;
@@ -948,12 +1125,12 @@ async function syncNew(){
   if (readOnly) return;
   if (!token) { askToken(syncNew); return; }
   $('btn-sync').disabled = true;
-  $('btn-sync-mat').disabled = true;
+  $('btn-mat-manager').disabled = true;
   setStatus('正在读取排产备份…');
   let matAdded = 0;
   try {
-    try { matAdded = await syncPackingOptions(); }
-    catch(e) { setStatus('包装材料同步失败：' + e.message, 'err'); }
+    try { matAdded = await syncLibFromPaichan(); renderMaterialManager(); }
+    catch(e) { setStatus('包材同步失败：' + e.message, 'err'); }
     const pj = await getContents(BACKUP_REPO, 'products/products.json');
     let list = [];
     if (pj && pj.content) {
@@ -1002,19 +1179,10 @@ async function syncNew(){
     setStatus('同步完成：新增 ' + ok + ' 个型号、' + imgCount + ' 张图片、' + matAdded + ' 项排产包装材料；已有包装项目未改动。', 'ok');
   } catch(e) { setStatus('同步失败：' + e.message, 'err'); }
   $('btn-sync').disabled = false;
-  $('btn-sync-mat').disabled = false;
+  $('btn-mat-manager').disabled = false;
 }
 async function syncMatOnly(){
-  if (readOnly) return;
-  if (!token) { askToken(syncMatOnly); return; }
-  $('btn-sync-mat').disabled = true;
-  setStatus('正在同步排产包装材料…');
-  try {
-    const n = await syncPackingOptions();
-    if (activeModel && $('mask').classList.contains('show')) renderOptions();
-    setStatus(n ? '同步完成：共用包材清单新增 ' + n + ' 项。' : '同步完成：包材清单已是最新。', 'ok');
-  } catch(e) { setStatus('同步失败：' + e.message, 'err'); }
-  $('btn-sync-mat').disabled = false;
+  openMaterialManager(false);
 }
 
 function renderThumb(url){
@@ -1050,6 +1218,11 @@ function renderSteps(){
     + '<button class="ghost" data-down="'+i+'"'+(i===form.steps.length-1?' disabled':'')+'>↓</button>'
     + '<button class="ghost" data-del="'+i+'">删除</button></div></div>'
     + '<textarea class="step-text" placeholder="这一步怎么做">'+esc(st.text)+'</textarea>'
+    + '<div class="step-mats"><div class="field-title">本步用到的包材（从上方添加的包材中选择）</div><div class="chips">'
+    + (form.materials.length ? form.materials.map((m,mi) =>
+        '<button class="chip'+(st.materials.includes(mi)?' on':'')+'" data-sm="'+mi+'">'+esc(m.name)+'</button>').join('')
+      : '<span class="sub">请先在上方添加包材</span>')
+    + '</div></div>'
     + '<div class="imgblock">'+st.images.map(renderThumb).join('')+'</div>'
     + '<div class="upload-row">'
     + '<label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-step="'+i+'" /></label>'
@@ -1059,6 +1232,14 @@ function renderSteps(){
   box.querySelectorAll('[data-down]').forEach(b => b.onclick = () => { const i=Number(b.dataset.down), t=form.steps[i+1]; form.steps[i+1]=form.steps[i]; form.steps[i]=t; renderSteps(); scheduleDraft(); });
   box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { form.steps.splice(Number(b.dataset.del),1); renderSteps(); scheduleDraft(); });
   box.querySelectorAll('.step-text').forEach((t,i) => t.oninput = () => { form.steps[i].text = t.value; scheduleDraft(); });
+  box.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => {
+    const st = form.steps[Number(b.closest('.step').dataset.idx)];
+    const mi = Number(b.dataset.sm);
+    const k = st.materials.indexOf(mi);
+    if (k >= 0) st.materials.splice(k,1); else st.materials.push(mi);
+    b.classList.toggle('on', k < 0);
+    scheduleDraft();
+  });
   box.querySelectorAll('.step').forEach(stepEl => {
     const st = form.steps[Number(stepEl.dataset.idx)];
     bindThumbEvents(stepEl, st.images, renderSteps);
@@ -1088,8 +1269,45 @@ function scheduleDraft(){
     try { localStorage.setItem(draftKey(activeModel), JSON.stringify({ at:Date.now(), form })); } catch(e){}
   }, 450);
 }
+function addFormMaterial(m){
+  if (!m || !m.name) return;
+  if (form.materials.some(x => x.name === m.name)) {
+    showToast('「' + m.name + '」已经添加过了，可直接填写规格尺寸与数量。', 'err');
+    return;
+  }
+  form.materials.push({ name:m.name, spec:'', qty:'', imageUrl:m.imageUrl || '' });
+  renderFormMaterials();
+  scheduleDraft();
+  showToast('已添加「' + m.name + '」，请填写规格尺寸与数量。', 'ok');
+}
+function renderFormMaterials(){
+  const box = $('form-materials');
+  if (!box) return;
+  box.innerHTML = form.materials.map((m, i) =>
+    '<div class="fm-row" data-idx="'+i+'">'
+    + '<div class="fm-head"><span class="fm-name">'
+    + (m.imageUrl ? '<img class="fm-thumb" src="'+esc(localPreview.get(m.imageUrl) || m.imageUrl)+'" alt="">' : '')
+    + esc(m.name) + '</span><button class="ghost mini fm-del">移除</button></div>'
+    + '<div class="fm-fields">'
+    + '<input type="text" class="fm-spec" placeholder="规格 / 尺寸，如：5层纸 1500*650*180" value="'+esc(m.spec || '')+'" />'
+    + '<input type="text" class="fm-qty" placeholder="数量，如：1个 / 3块" value="'+esc(m.qty || '')+'" />'
+    + '</div></div>'
+  ).join('');
+  $('fm-empty').style.display = form.materials.length ? 'none' : '';
+  box.querySelectorAll('.fm-row').forEach(row => {
+    const i = Number(row.dataset.idx), m = form.materials[i];
+    row.querySelector('.fm-spec').oninput = e => { m.spec = e.target.value; scheduleDraft(); };
+    row.querySelector('.fm-qty').oninput = e => { m.qty = e.target.value; scheduleDraft(); };
+    row.querySelector('.fm-del').onclick = () => {
+      form.materials.splice(i, 1);
+      form.steps.forEach(st => { st.materials = (st.materials || []).filter(x => x !== i).map(x => x > i ? x - 1 : x); });
+      renderFormMaterials(); scheduleDraft();
+    };
+  });
+  if ($('steps') && $('steps').children.length) renderSteps();
+}
 function fillForm(f){
-  form = Object.assign(blankForm(), f || {});
+  form = migrateForm(f);
   form.status = form.status === 'done' ? 'done' : 'draft';
   form.material = Object.assign({carton:'',buffer:'',tape:'',desc:'',images:[],selected:{}}, form.material || {});
   form.material.selected = form.material.selected || {};
@@ -1103,16 +1321,12 @@ function fillForm(f){
   $('f-size-line').className = 'size-line' + (szText ? '' : ' empty');
   $('f-netweight').value = form.netWeight || '';
   $('f-grossweight').value = form.grossWeight || '';
-  $('f-carton').value = form.material.carton || '';
-  $('f-buffer').value = form.material.buffer || '';
-  $('f-tape').value = form.material.tape || '';
-  $('f-material-desc').value = form.material.desc || '';
   $('f-perbox').value = form.packing.perBox || '';
   $('f-method').value = form.packing.method || '';
   $('f-notes').value = form.notes || '';
   $('steps-quick').value = '';
   renderStatusChips();
-  renderOptions();
+  renderFormMaterials();
   renderImages();
   const d = getDraft(activeModel);
   const bar = $('draft-bar');
@@ -1126,10 +1340,6 @@ function collectForm(){
   form.operator = $('f-operator').value.trim();
   form.netWeight = $('f-netweight').value.trim();
   form.grossWeight = $('f-grossweight').value.trim();
-  form.material.carton = $('f-carton').value.trim();
-  form.material.buffer = $('f-buffer').value.trim();
-  form.material.tape = $('f-tape').value.trim();
-  form.material.desc = $('f-material-desc').value.trim();
   form.packing.perBox = $('f-perbox').value.trim();
   form.packing.method = $('f-method').value.trim();
   form.notes = $('f-notes').value.trim();
@@ -1146,7 +1356,7 @@ function roImgs(arr){
 }
 function roLine(k, v){ return v ? '<div class="ro-line"><b>'+esc(k)+'：</b>'+esc(v)+'</div>' : ''; }
 function buildReadView(f){
-  f = f || blankForm();
+  f = migrateForm(f);
   const mt = f.material || {}, pk = f.packing || {}, sel = mt.selected || {};
   let s = '';
   if (f.status === 'done') s += '<div class="ro-line"><span class="ro-chip" style="background:rgba(55,201,139,.16);border-color:var(--ok);color:var(--ok)">已完成</span></div>';
@@ -1160,17 +1370,29 @@ function buildReadView(f){
       + '</div>';
   }
   s += '<div class="section"><h3>包材</h3>';
-  const chips = Object.keys(sel).map(g => (sel[g] || []).map(v => '<span class="ro-chip">'+esc(v)+'</span>').join('')).join('');
-  if (chips) s += '<div class="ro-chips">'+chips+'</div>';
-  s += roLine('外箱规格', mt.carton) + roLine('缓冲材料', mt.buffer) + roLine('胶带 / 标签', mt.tape);
-  if (mt.desc) s += '<div class="ro-text">'+esc(mt.desc)+'</div>';
+  if ((f.materials || []).length) {
+    s += '<div class="fm-list">' + f.materials.map(m =>
+      '<div class="fm-row"><div class="fm-name">'
+      + (m.imageUrl ? '<img class="fm-thumb" src="'+esc(localPreview.get(m.imageUrl) || m.imageUrl)+'" alt="">' : '')
+      + esc(materialLine(m)) + '</div></div>'
+    ).join('') + '</div>';
+  } else {
+    const chips = Object.keys(sel).map(g => (sel[g] || []).map(v => '<span class="ro-chip">'+esc(v)+'</span>').join('')).join('');
+    if (chips) s += '<div class="ro-chips">'+chips+'</div>';
+    s += roLine('外箱规格', mt.carton) + roLine('缓冲材料', mt.buffer) + roLine('胶带 / 标签', mt.tape);
+    if (mt.desc) s += '<div class="ro-text">'+esc(mt.desc)+'</div>';
+  }
   s += roImgs(mt.images) + '</div>';
   s += '<div class="section"><h3>装箱方式</h3>' + roLine('每箱数量', pk.perBox)
     + (pk.method ? '<div class="ro-text">'+esc(pk.method)+'</div>' : '') + roImgs(pk.images) + '</div>';
   s += '<div class="section"><h3>装箱步骤</h3>';
   if ((f.steps || []).length) {
-    s += f.steps.map((st, i) => '<div class="ro-step"><div class="ro-step-t">第 '+(i+1)+' 步</div>'
-      + (st.text ? '<div class="ro-text">'+esc(st.text)+'</div>' : '') + roImgs(st.images) + '</div>').join('');
+    s += f.steps.map((st, i) => {
+      const used = (st.materials || []).map(mi => (f.materials || [])[mi]).filter(Boolean).map(m => m.name);
+      return '<div class="ro-step"><div class="ro-step-t">第 '+(i+1)+' 步</div>'
+        + (used.length ? '<div class="ro-line"><b>本步包材：</b>'+esc(used.join('、'))+'</div>' : '')
+        + (st.text ? '<div class="ro-text">'+esc(st.text)+'</div>' : '') + roImgs(st.images) + '</div>';
+    }).join('');
   } else s += '<div class="ro-empty">待补充</div>';
   s += roImgs(f.otherImages) + '</div>';
   s += '<div class="section"><h3>备注说明</h3>'
@@ -1184,7 +1406,7 @@ function printImages(arr){
 }
 function printText(v){ return v ? '<div class="p-text">'+esc(v)+'</div>' : '<span style="color:#999">—</span>'; }
 function printSheet(f){
-  f = f || blankForm();
+  f = migrateForm(f);
   const mt = f.material || {}, pk = f.packing || {}, sel = mt.selected || {};
   const szText = formatSize(modelSize.get(activeModel)) || formatSize(f.size);
   const pick = g => (sel[g] || []).join('、');
@@ -1197,19 +1419,31 @@ function printSheet(f){
     + '<tr><th>产品尺寸</th><td>'+esc(szText || '待补充')+'</td></tr>'
     + '<tr><th>净重 / 毛重</th><td>'+esc([f.netWeight ? '净重 '+f.netWeight+' kg' : '', f.grossWeight ? '毛重 '+f.grossWeight+' kg' : ''].filter(Boolean).join('　') || '待补充')+'</td></tr>'
     + '<tr><th>每箱 / 每托</th><td>'+esc(pk.perBox || '待补充')+'</td></tr></table>';
-  s += '<h2>包材清单</h2><table>';
-  const groups = Object.keys(sel).filter(g => (sel[g] || []).length);
-  if (groups.length) s += '<tr><th>已选包材</th><td>' + groups.map(g => esc(g)+'：'+esc(pick(g))).join('<br>') + '</td></tr>';
-  s += '<tr><th>外箱规格</th><td>'+printText([pick('外箱'), mt.carton].filter(Boolean).join('；'))+'</td></tr>'
-    + '<tr><th>缓冲材料</th><td>'+printText([pick('缓冲材料'), mt.buffer].filter(Boolean).join('；'))+'</td></tr>'
-    + '<tr><th>胶带 / 标签</th><td>'+printText([pick('封箱/标签'), mt.tape].filter(Boolean).join('；'))+'</td></tr>';
-  if (mt.desc) s += '<tr><th>补充说明</th><td>'+printText(mt.desc)+'</td></tr>';
-  s += '</table>' + printImages(mt.images);
-  s += '<h2>装箱方式</h2>' + printText(pk.method) + printImages(pk.images);
+  s += '<h2>包材清单</h2>';
+  if ((f.materials || []).length) {
+    s += '<table>' + f.materials.map(m => '<tr><th>'+esc(m.name)+'</th><td>'+printText([m.spec, m.qty ? '数量'+m.qty : ''].filter(Boolean).join(' '))+'</td></tr>').join('') + '</table>';
+  } else {
+    s += '<table>';
+    const groups = Object.keys(sel).filter(g => (sel[g] || []).length);
+    if (groups.length) s += '<tr><th>已选包材</th><td>' + groups.map(g => esc(g)+'：'+esc(pick(g))).join('<br>') + '</td></tr>';
+    s += '<tr><th>外箱规格</th><td>'+printText([pick('外箱'), mt.carton].filter(Boolean).join('；'))+'</td></tr>'
+      + '<tr><th>缓冲材料</th><td>'+printText([pick('缓冲材料'), mt.buffer].filter(Boolean).join('；'))+'</td></tr>'
+      + '<tr><th>胶带 / 标签</th><td>'+printText([pick('封箱/标签'), mt.tape].filter(Boolean).join('；'))+'</td></tr>';
+    if (mt.desc) s += '<tr><th>补充说明</th><td>'+printText(mt.desc)+'</td></tr>';
+    s += '</table>';
+  }
+  s += printImages(mt.images);
   s += '<h2>装箱步骤</h2>';
   if ((f.steps || []).length) {
-    s += f.steps.map((st,i) => '<div class="p-step"><b>第 '+(i+1)+' 步</b>'+printText(st.text)+printImages(st.images)+'</div>').join('');
+    s += f.steps.map((st,i) => {
+      const used = (st.materials || []).map(mi => (f.materials || [])[mi]).filter(Boolean).map(m => m.name);
+      return '<div class="p-step"><b>第 '+(i+1)+' 步</b>'
+        + (used.length ? '<div>本步包材：'+esc(used.join('、'))+'</div>' : '')
+        + printText(st.text)+printImages(st.images)+'</div>';
+    }).join('');
   } else s += '<div style="color:#999">待补充</div>';
+  s += printImages(f.otherImages);
+  s += '<h2>装箱方式</h2>' + printText(pk.method) + printImages(pk.images);
   s += printImages(f.otherImages);
   if (f.notes) s += '<h2>备注说明</h2>' + printText(f.notes);
   s += '<div class="p-sign"><span>操作人签字：____________</span><span>复核人签字：____________</span><span>日期：____________</span></div>';
@@ -1344,7 +1578,8 @@ async function saveModel(){
   if (readOnly) return;
   if (!token) { askToken(saveModel); return; }
   collectForm();
-  const hasContent = Object.keys(form.material.selected || {}).some(g => (form.material.selected[g] || []).length)
+  const hasContent = (form.materials || []).length
+    || Object.keys(form.material.selected || {}).some(g => (form.material.selected[g] || []).length)
     || [form.material.carton, form.material.buffer, form.material.tape, form.material.desc,
         form.packing.perBox, form.packing.method, form.notes].some(Boolean)
     || (form.steps || []).some(st => st.text || (st.images || []).length)
@@ -1380,15 +1615,15 @@ async function copyPrevMaterial(){
   const prev = idx > 0 ? models[idx - 1] : null;
   if (!prev) { showToast('当前型号前面没有可复用的型号。', 'err'); return; }
   const d = await getRawJson(TARGET_REPO, 'products/' + prev.name + '/包装项目.json');
-  if (!d || !d.material) { showToast('「' + prev.name + '」还没有可复用的包材内容。', 'err'); return; }
-  if (!confirm('把「' + prev.name + '」的包材复用到「' + activeModel + '」？已勾选内容会被替换。')) return;
+  const pm = d ? migrateForm(d) : null;
+  if (!pm || !pm.materials.length) { showToast('「' + prev.name + '」还没有可复用的包材清单。', 'err'); return; }
+  if (!confirm('把「' + prev.name + '」的包材清单复用到「' + activeModel + '」？已有包材会被替换。')) return;
   collectForm();
-  form.material = Object.assign({}, form.material, JSON.parse(JSON.stringify(d.material)));
-  form.material.selected = form.material.selected || {};
+  form.materials = JSON.parse(JSON.stringify(pm.materials));
   fillForm(form);
   $('draft-bar').classList.remove('show');
   scheduleDraft();
-  showToast('已复用「' + prev.name + '」的包材，记得点保存。', 'ok');
+  showToast('已复用「' + prev.name + '」的包材清单，记得点保存。', 'ok');
 }
 function loadSheetImage(url){
   return new Promise(resolve => {
@@ -1414,7 +1649,7 @@ function wrapText(ctx, text, x, y, maxW, lineH){
 async function exportSheetImage(f){
   if (!activeModel) return;
   showToast('正在生成作业单长图…', 'busy');
-  f = f || blankForm();
+  f = migrateForm(f);
   const mt = f.material || {}, pk = f.packing || {}, sel = mt.selected || {};
   const W = 750, PAD = 38, CW = W - PAD * 2;
   const allUrls = [].concat(mt.images || [], pk.images || [],
@@ -1454,26 +1689,33 @@ async function exportSheetImage(f){
   line('净重 / 毛重', [f.netWeight ? '净重 ' + f.netWeight + ' kg' : '', f.grossWeight ? '毛重 ' + f.grossWeight + ' kg' : ''].filter(Boolean).join('　'));
   line('每箱 / 每托', pk.perBox);
   heading('包材清单');
-  const groups = Object.keys(sel).filter(g => (sel[g] || []).length);
-  for (const g of groups) line(g, (sel[g] || []).join('、'));
-  line('外箱规格', [((sel['外箱'] || []).join('、')), mt.carton].filter(Boolean).join('；'));
-  line('缓冲材料', [((sel['缓冲材料'] || []).join('、')), mt.buffer].filter(Boolean).join('；'));
-  line('胶带 / 标签', [((sel['封箱/标签'] || []).join('、')), mt.tape].filter(Boolean).join('；'));
-  if (mt.desc) line('补充说明', mt.desc);
+  if ((f.materials || []).length) {
+    f.materials.forEach(m => line(m.name, [m.spec, m.qty ? '数量' + m.qty : ''].filter(Boolean).join(' ')));
+  } else {
+    const groups = Object.keys(sel).filter(g => (sel[g] || []).length);
+    for (const g of groups) line(g, (sel[g] || []).join('、'));
+    line('外箱规格', [((sel['外箱'] || []).join('、')), mt.carton].filter(Boolean).join('；'));
+    line('缓冲材料', [((sel['缓冲材料'] || []).join('、')), mt.buffer].filter(Boolean).join('；'));
+    line('胶带 / 标签', [((sel['封箱/标签'] || []).join('、')), mt.tape].filter(Boolean).join('；'));
+    if (mt.desc) line('补充说明', mt.desc);
+  }
   photos(mt.images);
-  heading('装箱方式');
-  line('装箱说明', pk.method);
-  photos(pk.images);
   heading('装箱步骤');
   if ((f.steps || []).length) {
     f.steps.forEach((st, i) => {
       ctx.font = 'bold 21px "Microsoft YaHei",sans-serif'; ctx.fillStyle = '#111';
       y = wrapText(ctx, '第 ' + (i + 1) + ' 步', PAD, y + 24, CW, 28);
-      ctx.font = '20px "Microsoft YaHei",sans-serif';
+      const used = (st.materials || []).map(mi => (f.materials || [])[mi]).filter(Boolean).map(m => m.name);
+      if (used.length) { ctx.font = '19px "Microsoft YaHei",sans-serif'; ctx.fillStyle = '#444'; y = wrapText(ctx, '本步包材：' + used.join('、'), PAD, y, CW, 27); }
+      ctx.font = '20px "Microsoft YaHei",sans-serif'; ctx.fillStyle = '#111';
       y = wrapText(ctx, st.text || '—', PAD, y, CW, 28) + 4;
       photos(st.images);
     });
   } else line('步骤', '待补充');
+  photos(f.otherImages);
+  heading('装箱方式');
+  line('装箱说明', pk.method);
+  photos(pk.images);
   photos(f.otherImages);
   if (f.notes) { heading('备注说明'); line('备注', f.notes); }
   y += 24; ctx.strokeStyle = '#999'; ctx.setLineDash([6, 4]);
@@ -1509,7 +1751,7 @@ $('btn-theme').onclick = () => applyTheme(document.documentElement.dataset.theme
 try { applyTheme(localStorage.getItem('baozhuang_theme') || 'dark'); } catch(e){ applyTheme('dark'); }
 $('btn-thumbs').onclick = fillThumbs;
 $('btn-sync').onclick = syncNew;
-$('btn-sync-mat').onclick = syncMatOnly;
+$('btn-mat-manager').onclick = () => openMaterialManager(false);
 $('search').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(render, 150); };
 $('sort').onchange = render;
 $('filter').onclick = e => {
@@ -1551,10 +1793,17 @@ $('lightbox').addEventListener('touchend', e => {
   if (Math.abs(dx) > 50) moveLightbox(dx < 0 ? 1 : -1);
 }, { passive:true });
 document.addEventListener('keydown', e => {
-  if (!lbState) return;
-  if (e.key === 'Escape') closeLightbox();
-  else if (e.key === 'ArrowLeft') moveLightbox(-1);
-  else if (e.key === 'ArrowRight') moveLightbox(1);
+  if (lbState) {
+    if (e.key === 'Escape') closeLightbox();
+    else if (e.key === 'ArrowLeft') moveLightbox(-1);
+    else if (e.key === 'ArrowRight') moveLightbox(1);
+    return;
+  }
+  if (e.key === 'Escape') {
+    if ($('mat-edit-mask').classList.contains('show')) $('mat-edit-mask').classList.remove('show');
+    else if ($('mat-mask').classList.contains('show')) closeMaterialManager();
+    else if ($('mask').classList.contains('show')) closeModel();
+  }
 });
 window.addEventListener('popstate', () => { closeLightbox(); applyRoute(); });
 $('tk-cancel').onclick = closeToken;
@@ -1567,25 +1816,21 @@ $('tk-ok').onclick = () => {
   closeToken();
   if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); }
 };
-$('btn-manage-opts').onclick = () => { manageOpts = !manageOpts; renderOptions(); };
+$('btn-pick-material').onclick = () => openMaterialManager(true);
 $('btn-copy-prev').onclick = () => copyPrevMaterial().catch(e => showToast('复用失败：' + e.message, 'err'));
-$('opt-nav').onclick = e => {
-  const b = e.target.closest('[data-jump]');
-  if (!b) return;
-  const g = Array.from($('opt-groups').querySelectorAll('.opt-group')).find(x => x.dataset.group === b.dataset.jump);
-  if (g && g.scrollIntoView) g.scrollIntoView({ behavior:'smooth', block:'start' });
-};
-$('opt-cancel').onclick = () => $('opt-mask').classList.remove('show');
-$('opt-ok').onclick = confirmAddOption;
-$('opt-mask').onclick = e => { if (e.target === $('opt-mask')) $('opt-mask').classList.remove('show'); };
-$('opt-groups').onclick = e => {
-  const del = e.target.closest('.del');
-  if (del) { const chip = del.closest('.chip'); delOption(chip.dataset.g, chip.dataset.v); return; }
-  const add = e.target.closest('[data-add]');
-  if (add) { askAddOption(add.dataset.add); return; }
-  const chip = e.target.closest('.chip');
-  if (chip && chip.dataset.g) toggleOption(chip.dataset.g, chip.dataset.v);
-};
+$('mat-close').onclick = closeMaterialManager;
+$('mat-mask').onclick = e => { if (e.target === $('mat-mask')) closeMaterialManager(); };
+$('mat-search').oninput = renderMaterialManager;
+$('mat-add').onclick = () => openMatEditor(null);
+$('mat-sync').onclick = syncLibOnly;
+$('mat-edit-cancel').onclick = () => $('mat-edit-mask').classList.remove('show');
+$('mat-edit-mask').onclick = e => { if (e.target === $('mat-edit-mask')) $('mat-edit-mask').classList.remove('show'); };
+$('mat-edit-ok').onclick = saveMatEditor;
+$('mat-img-clear').onclick = () => { matDraftImage = ''; matDraftB64 = ''; renderMatEditorPreview(); };
+document.querySelectorAll('[data-mat-img]').forEach(inp => inp.onchange = () => {
+  const f = inp.files && inp.files[0]; inp.value = '';
+  if (f) uploadMatImage(f);
+});
 $('m-edit').querySelectorAll('[data-status]').forEach(b => b.onclick = () => {
   collectForm();
   form.status = b.dataset.status;
@@ -1609,14 +1854,14 @@ $('btn-restore-cover').onclick = () => {
 };
 $('m-edit').addEventListener('input', scheduleDraft);
 $('btn-add-step').onclick = () => {
-  form.steps.push({ text:'', images:[] }); renderSteps(); scheduleDraft();
+  form.steps.push({ text:'', images:[], materials:[] }); renderSteps(); scheduleDraft();
   const ta = $('steps').querySelectorAll('.step-text');
   if (ta.length) { const last = ta[ta.length-1]; last.focus(); last.scrollIntoView({ behavior:'smooth', block:'center' }); }
 };
 $('btn-steps-gen').onclick = () => {
   const lines = ($('steps-quick').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   if (!lines.length) { showToast('先写几行步骤，每行一步。', 'err'); return; }
-  for (const line of lines) form.steps.push({ text:line, images:[] });
+  for (const line of lines) form.steps.push({ text:line, images:[], materials:[] });
   $('steps-quick').value = '';
   renderSteps();
   scheduleDraft();
@@ -1633,7 +1878,7 @@ if (navigator.serviceWorker && navigator.serviceWorker.register && /^https?:$/.t
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 (async () => {
-  try { await Promise.all([loadModels(), loadOptions()]); setStatus(''); applyRoute(); }
+  try { await Promise.all([loadModels(), loadMaterials()]); setStatus(''); applyRoute(); }
   catch(e) { setStatus('加载失败：' + e.message + (location.protocol === 'file:' ? '（请通过网页链接或本地服务器打开）' : ''), 'err'); }
 })();
 </script>

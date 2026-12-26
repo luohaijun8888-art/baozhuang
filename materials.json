@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-26T20:30:00",
+  "items": [
+    {
+      "id": "m_001",
+      "name": "五层瓦楞纸箱",
+      "imageUrl": "",
+      "category": "外箱"
+    },
+    {
+      "id": "m_002",
+      "name": "七层加强纸箱",
+      "imageUrl": "",
+      "category": "外箱"
+    },
+    {
+      "id": "m_003",
+      "name": "三层瓦楞纸箱",
+      "imageUrl": "",
+      "category": "外箱"
+    },
+    {
+      "id": "m_004",
+      "name": "纸箱+护角",
+      "imageUrl": "",
+      "category": "外箱"
+    },
+    {
+      "id": "m_005",
+      "name": "木架",
+      "imageUrl": "",
+      "category": "外箱"
+    },
+    {
+      "id": "m_006",
+      "name": "木箱",
+      "imageUrl": "",
+      "category": "外箱"
+    },
+    {
+      "id": "m_007",
+      "name": "定制箱",
+      "imageUrl": "",
+      "category": "外箱"
+    },
+    {
+      "id": "m_008",
+      "name": "纸皮",
+      "imageUrl": "",
+      "category": "外箱"
+    },
+    {
+      "id": "m_009",
+      "name": "珍珠棉(EPE)",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_010",
+      "name": "泡沫板",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_011",
+      "name": "气泡膜",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_012",
+      "name": "护角条",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_013",
+      "name": "EPE护边",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_014",
+      "name": "蜂窝纸",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_015",
+      "name": "纸板隔断",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_016",
+      "name": "珍珠棉",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_017",
+      "name": "珍珠槽",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_018",
+      "name": "海绵",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_019",
+      "name": "L护角",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_020",
+      "name": "泡沫",
+      "imageUrl": "",
+      "category": "缓冲材料"
+    },
+    {
+      "id": "m_021",
+      "name": "封箱胶带",
+      "imageUrl": "",
+      "category": "封箱/标签"
+    },
+    {
+      "id": "m_022",
+      "name": "打包带",
+      "imageUrl": "",
+      "category": "封箱/标签"
+    },
+    {
+      "id": "m_023",
+      "name": "缠绕膜",
+      "imageUrl": "",
+      "category": "封箱/标签"
+    },
+    {
+      "id": "m_024",
+      "name": "箱唛标签",
+      "imageUrl": "",
+      "category": "封箱/标签"
+    },
+    {
+      "id": "m_025",
+      "name": "易碎标签",
+      "imageUrl": "",
+      "category": "封箱/标签"
+    },
+    {
+      "id": "m_026",
+      "name": "防潮标签",
+      "imageUrl": "",
+      "category": "封箱/标签"
+    },
+    {
+      "id": "m_027",
+      "name": "条码贴",
+      "imageUrl": "",
+      "category": "封箱/标签"
+    },
+    {
+      "id": "m_028",
+      "name": "防潮袋",
+      "imageUrl": "",
+      "category": "其他防护"
+    },
+    {
+      "id": "m_029",
+      "name": "干燥剂",
+      "imageUrl": "",
+      "category": "其他防护"
+    },
+    {
+      "id": "m_030",
+      "name": "防尘膜",
+      "imageUrl": "",
+      "category": "其他防护"
+    },
+    {
+      "id": "m_031",
+      "name": "防刮保护膜",
+      "imageUrl": "",
+      "category": "其他防护"
+    },
+    {
+      "id": "m_032",
+      "name": "po袋",
+      "imageUrl": "",
+      "category": "其他防护"
+    }
+  ]
+}
