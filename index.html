@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>baozhuang · 包装项目</title>
-<meta name="bz-version" content="v1.7" />
+<meta name="bz-version" content="v1.8" />
 <style>
   :root{
     --bg:#0f1218; --panel:#171c26; --panel2:#1e2431; --line:#2b3242;
@@ -306,6 +306,13 @@ async function ghJson(url, opts){
 async function getContents(repo, path){
   return ghJson(API + '/repos/' + repo + '/contents/' + path.split('/').map(encodeURIComponent).join('/') + '?ref=main');
 }
+async function getRawJson(repo, path){
+  const u = rawUrl(repo, path) + '?t=' + Date.now();
+  const r = await fetch(u, { cache:'no-store' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('读取静态文件失败 ' + r.status);
+  try { return await r.json(); } catch(e){ return null; }
+}
 async function putFile(repo, path, contentB64, message, sha){
   const u = API + '/repos/' + repo + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
   const body = { message, content: contentB64, branch: 'main' };
@@ -320,19 +327,8 @@ async function putFile(repo, path, contentB64, message, sha){
 }
 
 async function loadOptions(){
-  const f = await getContents(TARGET_REPO, OPTIONS_PATH);
-  if (f && f.content) {
-    try {
-      const d = JSON.parse(b64Utf8(f.content));
-      if (d && typeof d === 'object' && !Array.isArray(d)) { options = d; optionsSha = f.sha; }
-    } catch(e){}
-  }
-  if (!optionsSha && !readOnly) {
-    try {
-      const r = await putFile(TARGET_REPO, OPTIONS_PATH, utf8B64(JSON.stringify(options, null, 2)), '初始化包材选项清单');
-      optionsSha = r.content.sha;
-    } catch(e){}
-  }
+  const d = await getRawJson(TARGET_REPO, OPTIONS_PATH);
+  if (d && typeof d === 'object' && !Array.isArray(d)) { options = d; optionsSha = null; }
   renderOptions();
 }
 async function saveOptions(msg){
@@ -416,23 +412,30 @@ async function syncPackingOptions(){
 }
 
 async function loadModels(){
-  const tree = await ghJson(API + '/repos/' + TARGET_REPO + '/git/trees/main?recursive=1');
-  const byModel = new Map();
-  existingImages = new Map();
-  for (const it of (tree && tree.tree) || []) {
-    if (it.type !== 'blob') continue;
-    const m = /^products\/([^/]+)\/(.*)$/.exec(it.path);
-    if (!m) continue;
-    const model = m[1], rest = m[2];
-    let rec = byModel.get(model) || { name: model, imageUrl: '' };
-    if (rest.startsWith('images/') && /\.(jpe?g|png|webp|gif)$/i.test(rest)) {
-      const url = rawUrl(TARGET_REPO, it.path);
-      if (!rec.imageUrl) rec.imageUrl = url;
-      if (!existingImages.has(model)) existingImages.set(model, { name: rest.slice(7), url });
-    }
-    byModel.set(model, rec);
+  let data = null;
+  for (const u of [SHARE_BASE + 'catalog.json', rawUrl(TARGET_REPO, 'catalog.json')]) {
+    try {
+      const r = await fetch(u, { cache:'no-store' });
+      if (r.ok) { data = await r.json(); break; }
+    } catch(e){}
   }
-  models = Array.from(byModel.values()).sort((a,b) => a.name.localeCompare(b.name, 'zh'));
+  if (!data || !Array.isArray(data.models)) throw new Error('产品目录读取失败');
+  models = data.models.map(m => ({ name:m.name, imageUrl:m.imageUrl || '' }));
+  existingImages = new Map();
+  for (const m of data.models) if (m.imageUrl) existingImages.set(m.name, { name:m.imageName || m.imageUrl.split('/').pop(), url:m.imageUrl });
+  $('count').textContent = '已同步 ' + models.length + ' 个产品';
+  render();
+}
+async function saveCatalog(added){
+  const f = await getContents(TARGET_REPO, 'catalog.json');
+  let prev = { models: [] };
+  if (f && f.content) { try { prev = JSON.parse(b64Utf8(f.content)); } catch(e){} }
+  const byName = new Map((prev.models || []).map(m => [m.name, m]));
+  for (const m of (added || [])) if (!byName.has(m.name)) byName.set(m.name, m);
+  const out = { version:1, updatedAt:new Date().toISOString(), models:Array.from(byName.values()).sort((a,b)=>a.name.localeCompare(b.name,'zh')) };
+  await putFile(TARGET_REPO, 'catalog.json', utf8B64(JSON.stringify(out, null, 2)), '更新产品目录清单', f && f.sha);
+  models = out.models.map(m => ({ name:m.name, imageUrl:m.imageUrl || '' }));
+  existingImages = new Map(out.models.filter(m=>m.imageUrl).map(m => [m.name, { name:m.imageName || m.imageUrl.split('/').pop(), url:m.imageUrl }]));
   $('count').textContent = '已同步 ' + models.length + ' 个产品';
   render();
 }
@@ -531,6 +534,7 @@ async function syncNew(){
     const news = Array.from(dedup.values()).filter(p => !models.some(m => m.name === p.name)).sort((a,b) => a.name.localeCompare(b.name, 'zh'));
     if (!news.length) { setStatus('同步完成：新增 ' + matAdded + ' 项排产包装材料；型号已是最新。', 'ok'); $('btn-sync').disabled = false; return; }
     let ok = 0, imgCount = 0;
+    const added = [];
     for (const p of news) {
       const prefix = 'products/' + p.name + '/';
       let imgName = '';
@@ -549,10 +553,11 @@ async function syncNew(){
         }
       } catch(e) { imgName = ''; }
       await putFile(TARGET_REPO, prefix + '包装项目.md', utf8B64(templateMd(p.name, imgName)), '新建包装项目：' + p.name);
+      added.push({ name:p.name, imageUrl: imgName ? rawUrl(TARGET_REPO, prefix + 'images/' + imgName) : '', imageName: imgName || '' });
       ok++;
       setStatus('正在同步 ' + ok + '/' + news.length + '：' + p.name + ' …');
     }
-    await loadModels();
+    if (added.length) await saveCatalog(added);
     setStatus('同步完成：新增 ' + ok + ' 个型号、' + imgCount + ' 张图片、' + matAdded + ' 项排产包装材料；已有包装项目未改动。', 'ok');
   } catch(e) { setStatus('同步失败：' + e.message, 'err'); }
   $('btn-sync').disabled = false;
@@ -672,9 +677,7 @@ async function openModel(model){
   activeModel = model;
   $('m-title').textContent = model + ' · 包装项目';
   $('m-sub').textContent = readOnly ? '只读分享视图 · 免登录查看' : '可勾选包材、填写装箱方式与步骤，上传图片后点保存';
-  const jf = await getContents(TARGET_REPO, 'products/' + model + '/包装项目.json');
-  let data = null;
-  if (jf && jf.content) { try { data = JSON.parse(b64Utf8(jf.content)); } catch(e){} }
+  const data = await getRawJson(TARGET_REPO, 'products/' + model + '/包装项目.json');
   if (!fromHash) {
     const h = '#/' + encodeURIComponent(model) + (readOnly ? '?read=1' : '');
     if (location.hash !== h) history.replaceState(null, '', SHARE_BASE + h);
