@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>baozhuang · 包装项目</title>
-<meta name="bz-version" content="v1.6" />
+<meta name="bz-version" content="v1.7" />
 <style>
   :root{
     --bg:#0f1218; --panel:#171c26; --panel2:#1e2431; --line:#2b3242;
@@ -118,7 +118,7 @@
 <div class="mask" id="token-mask">
   <div class="modal small">
     <h2>填写 GitHub 令牌</h2>
-    <div class="sub">用于同步新增型号、上传图片、保存包装项目或增删包材选项。令牌只存本设备浏览器，不写进网页或仓库。</div>
+    <div class="sub">用于同步新增型号与排产包装材料、上传图片、保存包装项目或增删包材选项。令牌只存本设备浏览器，不写进网页或仓库。</div>
     <input type="password" class="token-input" id="token" placeholder="粘贴 GitHub 令牌" autocomplete="off" />
     <label class="remember"><input type="checkbox" id="remember" checked />记住本机，下次不用再填</label>
     <div class="actions">
@@ -215,6 +215,7 @@ const GALLERY_REPO = 'luohaijun8888-art/artisan-gallery';
 const TARGET_REPO = 'luohaijun8888-art/baozhuang';
 const TOKEN_KEY = 'baozhuang_github_token_v1';
 const OPTIONS_PATH = 'packing-options.json';
+const MATERIALS_PATH = 'materials/raw-materials.json';
 const DEFAULT_OPTIONS = {
   '外箱': ['五层瓦楞纸箱','七层加强纸箱','三层瓦楞纸箱','纸箱+护角','木架','木箱','定制箱'],
   '缓冲材料': ['珍珠棉(EPE)','泡沫板','气泡膜','护角条','EPE护边','蜂窝纸','纸板隔断'],
@@ -344,7 +345,7 @@ async function saveOptions(msg){
 function renderOptions(){
   $('btn-manage-opts').textContent = manageOpts ? '完成管理' : '管理选项';
   const sel = form.material.selected || {};
-  $('opt-groups').innerHTML = Object.keys(options).map(g =>
+  $('opt-groups').innerHTML = Object.keys(options).filter(g => !g.startsWith('_')).map(g =>
     '<div class="opt-group"><div class="field-title">'+esc(g)+'</div><div class="chips">'
     + options[g].map(v => {
       const on = (sel[g] || []).includes(v);
@@ -367,6 +368,7 @@ async function confirmAddOption(){
   if (!v) { $('opt-name').focus(); return; }
   if (options[optGroup].includes(v)) { setStatus('「' + v + '」已经在清单里了。', 'err'); $('opt-mask').classList.remove('show'); return; }
   options[optGroup].push(v);
+  if (options._removed && options._removed[optGroup]) options._removed[optGroup] = options._removed[optGroup].filter(x => x !== v);
   if (!form.material.selected[optGroup]) form.material.selected[optGroup] = [];
   form.material.selected[optGroup].push(v);
   $('opt-mask').classList.remove('show');
@@ -378,8 +380,39 @@ async function delOption(g, v){
   if (!confirm('从共用清单里删除「' + v + '」？所有人的手机都会少这一项。')) return;
   options[g] = options[g].filter(x => x !== v);
   if (form.material.selected[g]) form.material.selected[g] = form.material.selected[g].filter(x => x !== v);
-  try { await saveOptions('删除包材选项：' + g + ' / ' + v); setStatus('已删除「' + v + '」。', 'ok'); }
+  options._removed = options._removed || {};
+  options._removed[g] = Array.from(new Set((options._removed[g] || []).concat([v])));
+  try { await saveOptions('删除包材选项：' + g + ' / ' + v); setStatus('已删除「' + v + '」，后续同步不会再把它拉回来。', 'ok'); }
   catch(e) { setStatus('删除失败：' + e.message, 'err'); }
+}
+
+function classifyPackingMaterial(name){
+  const s = String(name || '');
+  if (/胶带|打包带|标签|箱唛|条码|缠绕膜|封箱/.test(s)) return '封箱/标签';
+  if (/防潮袋|干燥剂|防尘膜|保护膜|自封袋|po袋|pe袋/i.test(s)) return '其他防护';
+  if (/珍珠|气泡|泡沫|海绵|护角|epe|蜂窝|缓冲|纸板隔断|棉/i.test(s)) return '缓冲材料';
+  if (/纸箱|箱|纸皮|木架|木箱|瓦楞|周转箱/.test(s)) return '外箱';
+  return '其他防护';
+}
+async function syncPackingOptions(){
+  const f = await getContents(BACKUP_REPO, MATERIALS_PATH);
+  if (!f || !f.content) return 0;
+  let list = [];
+  try { const d = JSON.parse(b64Utf8(f.content)); list = Array.isArray(d.materials) ? d.materials : []; } catch(e){ return 0; }
+  const removed = options._removed || {};
+  let added = 0;
+  for (const m of list) {
+    if (!m || m.deleted_at || m.category !== '包装') continue;
+    const name = String(m.name || '').trim();
+    if (!name) continue;
+    const g = classifyPackingMaterial(name);
+    if (!options[g]) options[g] = [];
+    if ((removed[g] || []).includes(name) || options[g].includes(name)) continue;
+    options[g].push(name);
+    added++;
+  }
+  if (added) await saveOptions('同步排产包装材料：新增 ' + added + ' 项');
+  return added;
 }
 
 async function loadModels(){
@@ -477,7 +510,10 @@ async function syncNew(){
   if (!token) { askToken(syncNew); return; }
   $('btn-sync').disabled = true;
   setStatus('正在读取排产备份…');
+  let matAdded = 0;
   try {
+    try { matAdded = await syncPackingOptions(); }
+    catch(e) { setStatus('包装材料同步失败：' + e.message, 'err'); }
     const pj = await getContents(BACKUP_REPO, 'products/products.json');
     let list = [];
     if (pj && pj.content) {
@@ -493,7 +529,7 @@ async function syncNew(){
       if (name) dedup.set(name, { name, code: safeName(p.code || p.name), image_url: p.image_url || '' });
     });
     const news = Array.from(dedup.values()).filter(p => !models.some(m => m.name === p.name)).sort((a,b) => a.name.localeCompare(b.name, 'zh'));
-    if (!news.length) { setStatus('已是最新，没有新增型号。', 'ok'); return; }
+    if (!news.length) { setStatus('同步完成：新增 ' + matAdded + ' 项排产包装材料；型号已是最新。', 'ok'); $('btn-sync').disabled = false; return; }
     let ok = 0, imgCount = 0;
     for (const p of news) {
       const prefix = 'products/' + p.name + '/';
@@ -517,7 +553,7 @@ async function syncNew(){
       setStatus('正在同步 ' + ok + '/' + news.length + '：' + p.name + ' …');
     }
     await loadModels();
-    setStatus('同步完成：新增 ' + ok + ' 个型号、' + imgCount + ' 张图片；已有包装项目未改动。', 'ok');
+    setStatus('同步完成：新增 ' + ok + ' 个型号、' + imgCount + ' 张图片、' + matAdded + ' 项排产包装材料；已有包装项目未改动。', 'ok');
   } catch(e) { setStatus('同步失败：' + e.message, 'err'); }
   $('btn-sync').disabled = false;
 }
