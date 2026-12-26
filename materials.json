@@ -1,197 +1,197 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T20:30:00",
+  "updatedAt": "2026-12-26T12:38:03.173Z",
   "items": [
     {
       "id": "m_001",
       "name": "五层瓦楞纸箱",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_001.svg",
       "category": "外箱"
     },
     {
       "id": "m_002",
       "name": "七层加强纸箱",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_002.svg",
       "category": "外箱"
     },
     {
       "id": "m_003",
       "name": "三层瓦楞纸箱",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_003.svg",
       "category": "外箱"
     },
     {
       "id": "m_004",
       "name": "纸箱+护角",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_004.svg",
       "category": "外箱"
     },
     {
       "id": "m_005",
       "name": "木架",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_005.svg",
       "category": "外箱"
     },
     {
       "id": "m_006",
       "name": "木箱",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_006.svg",
       "category": "外箱"
     },
     {
       "id": "m_007",
       "name": "定制箱",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_007.svg",
       "category": "外箱"
     },
     {
       "id": "m_008",
       "name": "纸皮",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_008.svg",
       "category": "外箱"
     },
     {
       "id": "m_009",
       "name": "珍珠棉(EPE)",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_009.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_010",
       "name": "泡沫板",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_010.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_011",
       "name": "气泡膜",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_011.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_012",
       "name": "护角条",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_012.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_013",
       "name": "EPE护边",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_013.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_014",
       "name": "蜂窝纸",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_014.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_015",
       "name": "纸板隔断",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_015.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_016",
       "name": "珍珠棉",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_016.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_017",
       "name": "珍珠槽",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_017.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_018",
       "name": "海绵",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_018.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_019",
       "name": "L护角",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_019.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_020",
       "name": "泡沫",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_020.svg",
       "category": "缓冲材料"
     },
     {
       "id": "m_021",
       "name": "封箱胶带",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_021.svg",
       "category": "封箱/标签"
     },
     {
       "id": "m_022",
       "name": "打包带",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_022.svg",
       "category": "封箱/标签"
     },
     {
       "id": "m_023",
       "name": "缠绕膜",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_023.svg",
       "category": "封箱/标签"
     },
     {
       "id": "m_024",
       "name": "箱唛标签",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_024.svg",
       "category": "封箱/标签"
     },
     {
       "id": "m_025",
       "name": "易碎标签",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_025.svg",
       "category": "封箱/标签"
     },
     {
       "id": "m_026",
       "name": "防潮标签",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_026.svg",
       "category": "封箱/标签"
     },
     {
       "id": "m_027",
       "name": "条码贴",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_027.svg",
       "category": "封箱/标签"
     },
     {
       "id": "m_028",
       "name": "防潮袋",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_028.svg",
       "category": "其他防护"
     },
     {
       "id": "m_029",
       "name": "干燥剂",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_029.svg",
       "category": "其他防护"
     },
     {
       "id": "m_030",
       "name": "防尘膜",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_030.svg",
       "category": "其他防护"
     },
     {
       "id": "m_031",
       "name": "防刮保护膜",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_031.svg",
       "category": "其他防护"
     },
     {
       "id": "m_032",
       "name": "po袋",
-      "imageUrl": "",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_032.svg",
       "category": "其他防护"
     }
   ]
