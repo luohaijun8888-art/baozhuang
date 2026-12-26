@@ -656,6 +656,11 @@ function remainingBefore(form, stepIdx){
 function stepUsageText(usages, materials){
   return (usages || []).map(u => usageDesc(normalizeUsage(u), materials)).filter(Boolean).join('、');
 }
+function activeUsages(form, st, stepIdx){
+  const rem = remainingBefore(form, stepIdx);
+  return (st.materials || []).map(normalizeUsage)
+    .filter(u => (rem[specKey(u.mi, u.si)] || 0) > 0);
+}
 function materialLine(m){
   const rows = (m.specs || []).filter(x => x.spec || x.qty)
     .map(x => [x.spec, x.qty ? '数量' + x.qty : ''].filter(Boolean).join(' '));
@@ -1202,7 +1207,7 @@ function buildMd(name, f, productImg){
   if (f.material.images.length) s += '\n' + imgLine(f.material.images, name) + '\n';
   s += '\n## 装箱步骤\n\n';
   s += (f.steps.length ? f.steps.map((st,i) => {
-    const used = stepUsageText(st.materials, f.materials);
+    const used = stepUsageText(activeUsages(f, st, i), f.materials);
     return (i+1) + '. ' + (st.text || '')
       + (used ? '\n   - 本步包材：' + used : '')
       + (st.images.length ? '\n\n' + imgLine(st.images, name) + '\n' : '');
@@ -1354,31 +1359,35 @@ function renderSteps(){
   const specs = flatSpecs(form.materials);
   box.innerHTML = form.steps.map((st,i) => {
     const rem = remainingBefore(form, i);
-    const usages = (st.materials || []).map(normalizeUsage);
+    // 过滤掉上一步已用完的规格用量，避免残留数据影响后续步骤
+    st.materials = (st.materials || []).map(normalizeUsage)
+      .filter(u => (rem[specKey(u.mi, u.si)] || 0) > 0);
+    const usages = st.materials;
+    const visible = specs.filter(x => (rem[x.key] || 0) > 0);
     return '<div class="step" data-idx="'+i+'"><div class="step-head"><span>第 '+(i+1)+' 步</span>'
     + '<div class="mini-actions">'
     + '<button class="ghost" data-up="'+i+'"'+(i===0?' disabled':'')+'>↑</button>'
     + '<button class="ghost" data-down="'+i+'"'+(i===form.steps.length-1?' disabled':'')+'>↓</button>'
     + '<button class="ghost" data-del="'+i+'">删除</button></div></div>'
     + '<textarea class="step-text" placeholder="这一步怎么做">'+esc(st.text)+'</textarea>'
-    + '<div class="step-mats"><div class="field-title">本步用到的包材（勾选规格并填本步用量，后续步骤自动扣减剩余）</div>'
+    + '<div class="step-mats"><div class="field-title">本步用到的包材（勾选规格并填本步用量，用完的规格在后续步骤自动隐藏）</div>'
     + '<div class="step-mat-list">'
-    + (specs.length ? specs.map(x => {
+    + (visible.length ? visible.map(x => {
         const u = usages.find(z => z.mi === x.mi && z.si === x.si);
         const avail = Number(rem[x.key] || 0);
         const total = parseQty(x.sp.qty);
         const use = u ? usageN(u, x.sp) : 0;
         const after = Math.max(0, Math.round((avail - use) * 100) / 100);
         const label = x.m.name + (x.sp.spec ? ' ' + x.sp.spec : '（未填规格）');
-        return '<div class="step-mat-row'+(u && use > avail ? ' over':'')+'" data-key="'+x.key+'">'
+        return '<div class="step-mat-row" data-key="'+x.key+'">'
           + '<label class="sm-lbl"><input type="checkbox" data-sm-check="'+x.key+'"'+(u?' checked':'')+' />'
           + '<span class="sm-name">'+esc(label)+'</span></label>'
           + '<input type="text" class="sm-qty" data-sm-qty="'+x.key+'"'+(u?'':' disabled')
           + ' value="'+esc(u ? (u.qty || qtyText(1, total.unit)) : '')+'" placeholder="本步用量" />'
           + '<span class="sm-info">可用 '+qtyText(avail, total.unit)+'</span>'
-          + '<span class="sm-after">'+(u ? '用后剩 '+qtyText(after, total.unit) + (use > avail ? '（超出！）' : '') : '')+'</span>'
+          + '<span class="sm-after">'+(u ? '用后剩 '+qtyText(after, total.unit) : '')+'</span>'
           + '</div>';
-      }).join('') : '<span class="sub">请先在上方添加包材并填写规格尺寸与总数量</span>')
+      }).join('') : '<span class="sub">'+(specs.length ? '上方包材已在前序步骤用完，本步无需再选' : '请先在上方添加包材并填写规格尺寸与总数量')+'</span>')
     + '</div></div>'
     + '<div class="imgblock">'+st.images.map(renderThumb).join('')+'</div>'
     + '<div class="upload-row">'
@@ -1418,11 +1427,24 @@ function renderSteps(){
       const total = parseQty(sp.qty), q = parseQty(u.qty);
       const avail = Number((remainingBefore(form, Number(row.closest('.step').dataset.idx)))[inp.dataset.smQty] || 0);
       const after = Math.max(0, Math.round((avail - (q.n > 0 ? q.n : 1)) * 100) / 100);
-      row.querySelector('.sm-after').textContent = '用后剩 ' + qtyText(after, total.unit) + (q.n > avail ? '（超出！）' : '');
-      row.classList.toggle('over', q.n > avail);
+      row.querySelector('.sm-after').textContent = '用后剩 ' + qtyText(after, total.unit);
       scheduleDraft();
     };
-    inp.onchange = () => { renderSteps(); };
+    inp.onchange = () => {
+      const st = stepOf(inp), [mi, si] = inp.dataset.smQty.split('-').map(Number);
+      const k = (st.materials || []).findIndex(z => { const n = normalizeUsage(z); return n.mi === mi && n.si === si; });
+      if (k >= 0) {
+        const sp = ((form.materials[mi] || {}).specs[si] || {});
+        const unit = parseQty(sp.qty).unit;
+        const avail = Number((remainingBefore(form, Number(inp.closest('.step').dataset.idx)))[inp.dataset.smQty] || 0);
+        const q = parseQty(inp.value);
+        if (q.n > avail) {
+          st.materials[k].qty = qtyText(avail, unit);
+          showToast('本步最多可用 ' + qtyText(avail, unit) + '，已自动调整。', 'err');
+        }
+      }
+      renderSteps();
+    };
   });
   box.querySelectorAll('.step').forEach(stepEl => {
     const st = form.steps[Number(stepEl.dataset.idx)];
@@ -1597,9 +1619,9 @@ function buildReadView(f){
   s += '<div class="section"><h3>装箱步骤</h3>';
   if ((f.steps || []).length) {
     s += f.steps.map((st, i) => {
-      const used = stepUsageText(st.materials, f.materials);
-      const left = (st.materials || []).map(raw => {
-        const u = normalizeUsage(raw), sp = ((f.materials[u.mi] || {}).specs || [])[u.si];
+      const used = stepUsageText(activeUsages(f, st, i), f.materials);
+      const left = activeUsages(f, st, i).map(u => {
+        const sp = ((f.materials[u.mi] || {}).specs || [])[u.si];
         if (!sp) return '';
         const unit = parseQty(sp.qty).unit;
         return (f.materials[u.mi].name || '') + (sp.spec ? ' ' + sp.spec : '') + '剩' + qtyText(remainingBefore(f, i)[specKey(u.mi,u.si)] || 0, unit);
@@ -1652,9 +1674,9 @@ function printSheet(f){
   s += '<h2>装箱步骤</h2>';
   if ((f.steps || []).length) {
     s += f.steps.map((st,i) => {
-      const used = stepUsageText(st.materials, f.materials);
-      const left = (st.materials || []).map(raw => {
-        const u = normalizeUsage(raw), sp = ((f.materials[u.mi] || {}).specs || [])[u.si];
+      const used = stepUsageText(activeUsages(f, st, i), f.materials);
+      const left = activeUsages(f, st, i).map(u => {
+        const sp = ((f.materials[u.mi] || {}).specs || [])[u.si];
         if (!sp) return '';
         return (f.materials[u.mi].name || '') + (sp.spec ? ' ' + sp.spec : '') + '剩' + qtyText(remainingBefore(f, i)[specKey(u.mi,u.si)] || 0, parseQty(sp.qty).unit);
       }).filter(Boolean).join('；');
