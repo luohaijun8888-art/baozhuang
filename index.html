@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>baozhuang · 包装项目</title>
+<meta name="bz-version" content="v1.6" />
 <style>
   :root{
     --bg:#0f1218; --panel:#171c26; --panel2:#1e2431; --line:#2b3242;
@@ -72,7 +73,9 @@
   label.remember{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:6px;margin-top:10px;cursor:pointer}
   .card .meta{display:flex;align-items:center;justify-content:space-between;gap:6px}
   .card .name{flex:1;min-width:0}
-  .share-btn{padding:3px 8px;font-size:11px;font-weight:400;border-radius:7px}
+  .share-btn{background:var(--accent);color:#fff;border:0;padding:5px 10px;font-size:11px;font-weight:600;border-radius:8px;box-shadow:0 1px 4px rgba(91,156,248,.25)}
+  .share-btn:hover{filter:brightness(1.12)}
+  #m-share{padding:7px 13px;font-size:12px}
   .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .modal-head .head-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .ro-badge{display:none;background:rgba(55,201,139,.16);border:1px solid var(--ok);color:var(--ok);border-radius:20px;padding:2px 9px;font-size:11px}
@@ -143,7 +146,7 @@
   <div class="modal">
     <div class="modal-head">
       <div class="head-l"><h2 id="m-title"></h2><span class="ro-badge">只读分享</span></div>
-      <button class="ghost mini" id="m-share">复制分享链接</button>
+      <button id="m-share">复制分享链接</button>
     </div>
     <div class="sub" id="m-sub"></div>
     <div class="preview" id="m-preview"></div>
@@ -236,7 +239,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeName = s => String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '_').trim().replace(/^\.+|\.+$/g, '') || '未命名型号';
 const rawUrl = (repo, path) => RAW + repo + '/main/' + path.split('/').map(encodeURIComponent).join('/');
-const SHARE_BASE = location.href.split('#')[0];
+const SHARE_BASE = location.href.split('#')[0].split('?')[0];
 function shareUrl(model){ return SHARE_BASE + '#/' + encodeURIComponent(model) + '?read=1'; }
 function parseRoute(){
   const raw = (location.hash || '').replace(/^#\/?/, '');
@@ -409,7 +412,7 @@ function render(){
     '<div class="card" data-model="'+esc(m.name)+'"><div class="img">'
     + (m.imageUrl ? '<img src="'+esc(m.imageUrl)+'" loading="lazy" alt="">' : '<span class="ph">暂无图片</span>')
     + '</div><div class="meta"><div class="name">'+esc(m.name)+'</div>'
-    + '<button class="ghost mini share-btn" data-share="'+esc(m.name)+'">分享</button></div></div>'
+    + '<button class="share-btn" data-share="'+esc(m.name)+'">分享链接</button></div></div>'
   ).join('');
   grid.querySelectorAll('.share-btn').forEach(b => b.onclick = ev => copyShare(b.dataset.share, ev));
   grid.querySelectorAll('.card').forEach(c => c.onclick = () => openModel(c.dataset.model));
