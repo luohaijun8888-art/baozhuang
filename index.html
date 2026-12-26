@@ -70,7 +70,34 @@
   .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;position:sticky;bottom:0;background:var(--panel);padding-top:12px;border-top:1px solid var(--line)}
   .token-input{margin-top:14px}
   label.remember{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:6px;margin-top:10px;cursor:pointer}
-  @media(max-width:560px){ .row3{grid-template-columns:1fr} .wrap{padding:18px 12px 40px} .modal{padding:16px} }
+  .card .meta{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .card .name{flex:1;min-width:0}
+  .share-btn{padding:3px 8px;font-size:11px;font-weight:400;border-radius:7px}
+  .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .modal-head .head-l{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ro-badge{display:none;background:rgba(55,201,139,.16);border:1px solid var(--ok);color:var(--ok);border-radius:20px;padding:2px 9px;font-size:11px}
+  body.ro .ro-badge{display:inline-block}
+  body.ro #btn-sync,body.ro #m-edit,body.ro #m-save,body.ro #m-share,body.ro .share-btn{display:none!important}
+  #m-view{display:none}
+  body.ro #m-view{display:block}
+  body.ro #m-preview{margin-bottom:6px}
+  body.ro #m-preview img{max-width:280px;max-height:220px}
+  .ro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .ro-cell{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+  .ro-cell .k{color:var(--muted);font-size:11px}
+  .ro-cell .v{font-size:15px;font-weight:600}
+  .ro-line{color:var(--muted);font-size:13px;margin:6px 0}
+  .ro-line b{color:var(--text);font-weight:600}
+  .ro-text{white-space:pre-wrap;color:var(--text);margin:8px 0}
+  .ro-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .ro-chip{background:rgba(91,156,248,.16);border:1px solid var(--accent);color:#bcd8ff;border-radius:20px;padding:4px 11px;font-size:12px}
+  .ro-imgs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .ro-imgs a{display:block;width:110px;height:110px;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:var(--panel2)}
+  .ro-imgs img{width:100%;height:100%;object-fit:cover}
+  .ro-step{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+  .ro-step .ro-step-t{font-size:12px;color:var(--accent);font-weight:600;margin-bottom:6px}
+  .ro-empty{color:var(--muted);font-size:12px}
+  @media(max-width:560px){ .row3{grid-template-columns:1fr} .ro-grid{grid-template-columns:1fr} .wrap{padding:18px 12px 40px} .modal{padding:16px} }
 </style>
 </head>
 <body>
@@ -114,10 +141,15 @@
 <!-- 包装项目编辑弹窗 -->
 <div class="mask" id="mask">
   <div class="modal">
-    <h2 id="m-title"></h2>
+    <div class="modal-head">
+      <div class="head-l"><h2 id="m-title"></h2><span class="ro-badge">只读分享</span></div>
+      <button class="ghost mini" id="m-share">复制分享链接</button>
+    </div>
     <div class="sub" id="m-sub"></div>
     <div class="preview" id="m-preview"></div>
+    <div id="m-view"></div>
 
+    <div id="m-edit">
     <div class="field">
       <label>操作人（填名字，方便知道是谁更新的）</label>
       <input type="text" id="f-operator" placeholder="例如：王师傅" />
@@ -163,6 +195,7 @@
       <h3>备注说明</h3>
       <textarea id="f-notes" placeholder="其他要交代的注意事项"></textarea>
     </div>
+    </div>
 
     <div class="actions">
       <button class="ghost" id="m-close">关闭</button>
@@ -196,11 +229,41 @@ let optGroup = '';
 let pendingAction = null;
 let activeModel = null;
 let form = blankForm();
+let readOnly = false;
+let fromHash = false;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeName = s => String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '_').trim().replace(/^\.+|\.+$/g, '') || '未命名型号';
 const rawUrl = (repo, path) => RAW + repo + '/main/' + path.split('/').map(encodeURIComponent).join('/');
+const SHARE_BASE = location.href.split('#')[0];
+function shareUrl(model){ return SHARE_BASE + '#/' + encodeURIComponent(model) + '?read=1'; }
+function parseRoute(){
+  const raw = (location.hash || '').replace(/^#\/?/, '');
+  if (!raw) return { model:'', read:false };
+  const parts = raw.split('?');
+  let model = '';
+  try { model = decodeURIComponent(parts[0]); } catch(e){ model = parts[0]; }
+  return { model, read: /(?:^|&)read=1(?:&|$)/.test(parts[1] || '') };
+}
+function setReadOnly(v){
+  readOnly = !!v;
+  document.body.classList.toggle('ro', readOnly);
+  $('m-close').textContent = readOnly ? '返回列表' : '关闭';
+}
+async function copyShare(model, ev){
+  if (ev) ev.stopPropagation();
+  const u = shareUrl(model);
+  try { await navigator.clipboard.writeText(u); }
+  catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = u; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch(err){}
+    ta.remove();
+  }
+  setStatus('已复制「' + model + '」的只读分享链接，发给别人打开即可查看。', 'ok');
+}
 function blankForm(){
   return { operator:'', updatedAt:'', size:{length:'',width:'',height:''},
     material:{carton:'',buffer:'',tape:'',desc:'',images:[],selected:{}},
@@ -260,7 +323,7 @@ async function loadOptions(){
       if (d && typeof d === 'object' && !Array.isArray(d)) { options = d; optionsSha = f.sha; }
     } catch(e){}
   }
-  if (!optionsSha) {
+  if (!optionsSha && !readOnly) {
     try {
       const r = await putFile(TARGET_REPO, OPTIONS_PATH, utf8B64(JSON.stringify(options, null, 2)), '初始化包材选项清单');
       optionsSha = r.content.sha;
@@ -345,8 +408,10 @@ function render(){
   grid.innerHTML = list.map(m =>
     '<div class="card" data-model="'+esc(m.name)+'"><div class="img">'
     + (m.imageUrl ? '<img src="'+esc(m.imageUrl)+'" loading="lazy" alt="">' : '<span class="ph">暂无图片</span>')
-    + '</div><div class="meta"><div class="name">'+esc(m.name)+'</div></div></div>'
+    + '</div><div class="meta"><div class="name">'+esc(m.name)+'</div>'
+    + '<button class="ghost mini share-btn" data-share="'+esc(m.name)+'">分享</button></div></div>'
   ).join('');
+  grid.querySelectorAll('.share-btn').forEach(b => b.onclick = ev => copyShare(b.dataset.share, ev));
   grid.querySelectorAll('.card').forEach(c => c.onclick = () => openModel(c.dataset.model));
 }
 
@@ -405,6 +470,7 @@ async function resolveImage(p){
 }
 
 async function syncNew(){
+  if (readOnly) return;
   if (!token) { askToken(syncNew); return; }
   $('btn-sync').disabled = true;
   setStatus('正在读取排产备份…');
@@ -527,16 +593,72 @@ function collectForm(){
   return form;
 }
 
+function roImgs(arr){
+  if (!arr || !arr.length) return '';
+  return '<div class="ro-imgs">' + arr.map(u =>
+    '<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" loading="lazy" alt=""></a>'
+  ).join('') + '</div>';
+}
+function roLine(k, v){ return v ? '<div class="ro-line"><b>'+esc(k)+'：</b>'+esc(v)+'</div>' : ''; }
+function buildReadView(f){
+  f = f || blankForm();
+  const sz = f.size || {}, mt = f.material || {}, pk = f.packing || {}, sel = mt.selected || {};
+  let s = '';
+  if (f.operator || f.updatedAt) s += '<div class="ro-line">操作人：'+esc(f.operator || '-')+' · 更新：'+esc(f.updatedAt || '-')+'</div>';
+  s += '<div class="section"><h3>产品尺寸</h3><div class="ro-grid">'
+    + '<div class="ro-cell"><div class="k">长（mm）</div><div class="v">'+esc(sz.length || '待补充')+'</div></div>'
+    + '<div class="ro-cell"><div class="k">宽（mm）</div><div class="v">'+esc(sz.width || '待补充')+'</div></div>'
+    + '<div class="ro-cell"><div class="k">高（mm）</div><div class="v">'+esc(sz.height || '待补充')+'</div></div>'
+    + '</div></div>';
+  s += '<div class="section"><h3>包材</h3>';
+  const chips = Object.keys(sel).map(g => (sel[g] || []).map(v => '<span class="ro-chip">'+esc(v)+'</span>').join('')).join('');
+  if (chips) s += '<div class="ro-chips">'+chips+'</div>';
+  s += roLine('外箱规格', mt.carton) + roLine('缓冲材料', mt.buffer) + roLine('胶带 / 标签', mt.tape);
+  if (mt.desc) s += '<div class="ro-text">'+esc(mt.desc)+'</div>';
+  s += roImgs(mt.images) + '</div>';
+  s += '<div class="section"><h3>装箱方式</h3>' + roLine('每箱数量', pk.perBox)
+    + (pk.method ? '<div class="ro-text">'+esc(pk.method)+'</div>' : '') + roImgs(pk.images) + '</div>';
+  s += '<div class="section"><h3>装箱步骤</h3>';
+  if ((f.steps || []).length) {
+    s += f.steps.map((st, i) => '<div class="ro-step"><div class="ro-step-t">第 '+(i+1)+' 步</div>'
+      + (st.text ? '<div class="ro-text">'+esc(st.text)+'</div>' : '') + roImgs(st.images) + '</div>').join('');
+  } else s += '<div class="ro-empty">待补充</div>';
+  s += roImgs(f.otherImages) + '</div>';
+  s += '<div class="section"><h3>备注说明</h3>'
+    + (f.notes ? '<div class="ro-text">'+esc(f.notes)+'</div>' : '<div class="ro-empty">（无）</div>') + '</div>';
+  return s;
+}
+
 async function openModel(model){
   activeModel = model;
   $('m-title').textContent = model + ' · 包装项目';
-  $('m-sub').textContent = '可勾选包材、填写装箱方式与步骤，上传图片后点保存';
+  $('m-sub').textContent = readOnly ? '只读分享视图 · 免登录查看' : '可勾选包材、填写装箱方式与步骤，上传图片后点保存';
   const jf = await getContents(TARGET_REPO, 'products/' + model + '/包装项目.json');
   let data = null;
   if (jf && jf.content) { try { data = JSON.parse(b64Utf8(jf.content)); } catch(e){} }
-  fillForm(data);
+  if (!fromHash) {
+    const h = '#/' + encodeURIComponent(model) + (readOnly ? '?read=1' : '');
+    if (location.hash !== h) history.replaceState(null, '', SHARE_BASE + h);
+  }
+  fromHash = false;
+  if (readOnly) $('m-view').innerHTML = buildReadView(data);
+  else fillForm(data);
   $('m-preview').innerHTML = (existingImages.get(model) || {}).url ? '<img src="'+esc(existingImages.get(model).url)+'" alt="">' : '';
   $('mask').classList.add('show');
+}
+function closeModel(){
+  $('mask').classList.remove('show');
+  if (location.hash) history.replaceState(null, '', SHARE_BASE + (readOnly ? '#/?read=1' : ''));
+}
+function applyRoute(){
+  const r = parseRoute();
+  setReadOnly(r.read);
+  if (r.model && models.some(m => m.name === r.model)) {
+    fromHash = true;
+    openModel(r.model).catch(e => setStatus('加载失败：' + e.message, 'err'));
+  } else if (!r.model) {
+    $('mask').classList.remove('show');
+  }
 }
 
 async function compressImage(file){
@@ -562,6 +684,7 @@ async function compressImage(file){
   });
 }
 async function uploadFiles(files, target){
+  if (readOnly) return;
   if (!token) { askToken(() => uploadFiles(files, target)); return; }
   const arr = target === 'material' ? form.material.images
     : target === 'packing' ? form.packing.images
@@ -580,6 +703,7 @@ async function uploadFiles(files, target){
 }
 
 async function saveModel(){
+  if (readOnly) return;
   if (!token) { askToken(saveModel); return; }
   collectForm();
   form.updatedAt = new Date().toLocaleString('zh-CN', { hour12:false });
@@ -603,9 +727,11 @@ try { token = localStorage.getItem(TOKEN_KEY) || ''; $('remember').checked = !!t
 
 $('btn-sync').onclick = syncNew;
 $('search').oninput = render;
-$('m-close').onclick = () => $('mask').classList.remove('show');
+$('m-close').onclick = closeModel;
+$('m-share').onclick = () => activeModel && copyShare(activeModel);
 $('m-save').onclick = async () => { try { await saveModel(); } catch(e){ setStatus('保存失败：' + e.message, 'err'); } };
-$('mask').onclick = e => { if (e.target === $('mask')) $('mask').classList.remove('show'); };
+$('mask').onclick = e => { if (e.target === $('mask')) closeModel(); };
+window.addEventListener('hashchange', applyRoute);
 $('tk-cancel').onclick = closeToken;
 $('token-mask').onclick = e => { if (e.target === $('token-mask')) closeToken(); };
 $('tk-ok').onclick = () => {
@@ -636,7 +762,7 @@ document.querySelectorAll('#mask > .modal > .section .upload input[type=file]').
 });
 
 (async () => {
-  try { await Promise.all([loadModels(), loadOptions()]); setStatus(''); }
+  try { await Promise.all([loadModels(), loadOptions()]); setStatus(''); applyRoute(); }
   catch(e) { setStatus('加载失败：' + e.message, 'err'); }
 })();
 </script>
