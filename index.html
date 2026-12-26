@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>baozhuang · 包装项目</title>
-<meta name="bz-version" content="v1.8" />
+<meta name="bz-version" content="v1.9" />
 <style>
   :root{
     --bg:#0f1218; --panel:#171c26; --panel2:#1e2431; --line:#2b3242;
@@ -37,9 +37,12 @@
   .card .img .ph{color:var(--muted);font-size:12px}
   .card .meta{padding:10px 12px}
   .card .name{font-weight:600;word-break:break-all}
-  .mask{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+  .mask{position:fixed;inset:0;height:100dvh;background:rgba(0,0,0,.7);display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;z-index:50}
   .mask.show{display:flex}
-  .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(780px,100%);max-height:92vh;overflow:auto;padding:20px}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(780px,100%);max-height:100%;overflow:auto;padding:20px;margin:auto}
+  .toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(23,28,38,.97);border:1px solid var(--accent);color:var(--text);border-radius:12px;padding:13px 18px;max-width:86vw;text-align:center;z-index:999;display:none;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  .toast.show{display:block}
+  .toast.err{border-color:var(--warn);color:var(--warn)}
   .modal.small{width:min(440px,100%)}
   .modal h2{margin:0 0 4px;font-size:19px}
   .modal h3{margin:0;font-size:14px;color:var(--text)}
@@ -100,7 +103,21 @@
   .ro-step{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
   .ro-step .ro-step-t{font-size:12px;color:var(--accent);font-weight:600;margin-bottom:6px}
   .ro-empty{color:var(--muted);font-size:12px}
-  @media(max-width:560px){ .row3{grid-template-columns:1fr} .ro-grid{grid-template-columns:1fr} .wrap{padding:18px 12px 40px} .modal{padding:16px} }
+  .size-line{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 12px;color:var(--text);font-weight:600;min-height:38px;display:flex;align-items:center}
+  .size-line.empty{color:var(--muted);font-weight:400}
+  .weight-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .quick-box{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+  .quick-box .field-title{margin-bottom:6px}
+  .quick-box textarea{min-height:84px}
+  .quick-actions{display:flex;justify-content:flex-end;margin-top:8px}
+  .step-head .mini-actions{display:flex;gap:5px}
+  .step-head .mini-actions button{padding:3px 8px;font-size:11px}
+  @media(max-width:560px){
+    .row3{grid-template-columns:1fr} .ro-grid{grid-template-columns:1fr} .wrap{padding:18px 12px 40px}
+    .mask{padding:0;justify-content:flex-end;height:100dvh}
+    .modal{width:100%;height:100%;max-height:100%;border-radius:0;border:0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+    .modal.small{width:min(440px,100%);height:auto;max-height:90%;border-radius:14px;margin:auto;padding:18px}
+  }
 </style>
 </head>
 <body>
@@ -159,11 +176,12 @@
     </div>
 
     <div class="section">
-      <h3>产品尺寸</h3>
-      <div class="row3">
-        <div><div class="field-title">长（mm）</div><input type="text" id="f-length" placeholder="长" /></div>
-        <div><div class="field-title">宽（mm）</div><input type="text" id="f-width" placeholder="宽" /></div>
-        <div><div class="field-title">高（mm）</div><input type="text" id="f-height" placeholder="高" /></div>
+      <h3>产品尺寸与重量</h3>
+      <div class="field-title">产品尺寸（从排产自动带出，只读）</div>
+      <div class="size-line" id="f-size-line"></div>
+      <div class="weight-row">
+        <div><div class="field-title">净重（kg）</div><input type="text" id="f-netweight" placeholder="例如：12.5" /></div>
+        <div><div class="field-title">毛重（kg）</div><input type="text" id="f-grossweight" placeholder="例如：15" /></div>
       </div>
     </div>
 
@@ -188,6 +206,11 @@
 
     <div class="section">
       <h3>装箱步骤</h3>
+      <div class="quick-box">
+        <div class="field-title">快速录入：一行写一步，点「生成步骤」自动拆好（可再补图、调顺序）</div>
+        <textarea id="steps-quick" placeholder="例如：&#10;产品平放，四角套护角&#10;包珍珠棉，贴易碎标签&#10;装入五层纸箱并封胶带"></textarea>
+        <div class="quick-actions"><button class="ghost" id="btn-steps-gen">生成步骤</button></div>
+      </div>
       <div id="steps"></div>
       <button class="ghost" id="btn-add-step">＋ 添加一步</button>
       <div class="imgblock" id="img-other"></div>
@@ -226,6 +249,7 @@ const DEFAULT_OPTIONS = {
 let token = '';
 let models = [];
 let existingImages = new Map();
+let modelSize = new Map();
 let options = JSON.parse(JSON.stringify(DEFAULT_OPTIONS));
 let optionsSha = null;
 let manageOpts = false;
@@ -233,6 +257,7 @@ let optGroup = '';
 let pendingAction = null;
 let activeModel = null;
 let form = blankForm();
+let localPreview = new Map();
 let readOnly = false;
 let fromHash = false;
 
@@ -269,13 +294,29 @@ async function copyShare(model, ev){
   setStatus('已复制「' + model + '」的只读分享链接，发给别人打开即可查看。', 'ok');
 }
 function blankForm(){
-  return { operator:'', updatedAt:'', size:{length:'',width:'',height:''},
+  return { operator:'', updatedAt:'', netWeight:'', grossWeight:'',
     material:{carton:'',buffer:'',tape:'',desc:'',images:[],selected:{}},
     packing:{perBox:'',method:'',images:[]},
     steps:[], notes:'', otherImages:[] };
 }
+function formatSize(sz){
+  sz = sz || {};
+  const parts = [];
+  if (Number(sz.length) > 0) parts.push('长 ' + sz.length);
+  if (Number(sz.width) > 0) parts.push('宽 ' + sz.width);
+  if (Number(sz.height) > 0) parts.push('高 ' + sz.height);
+  return parts.length ? parts.join(' × ') + ' mm' : '';
+}
 
 function setStatus(msg, cls){ const el = $('status'); el.textContent = msg; el.className = 'status ' + (cls || ''); }
+let toastTimer = null;
+function showToast(msg, cls){
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (cls === 'err' ? ' err' : '');
+  clearTimeout(toastTimer);
+  if (cls !== 'busy') toastTimer = setTimeout(() => el.classList.remove('show'), cls === 'err' ? 5000 : 2600);
+}
 function b64Utf8(s){
   const bin = atob(s.replace(/\s/g,''));
   const arr = new Uint8Array(bin.length);
@@ -422,20 +463,29 @@ async function loadModels(){
   if (!data || !Array.isArray(data.models)) throw new Error('产品目录读取失败');
   models = data.models.map(m => ({ name:m.name, imageUrl:m.imageUrl || '' }));
   existingImages = new Map();
-  for (const m of data.models) if (m.imageUrl) existingImages.set(m.name, { name:m.imageName || m.imageUrl.split('/').pop(), url:m.imageUrl });
+  modelSize = new Map();
+  for (const m of data.models) {
+    if (m.imageUrl) existingImages.set(m.name, { name:m.imageName || m.imageUrl.split('/').pop(), url:m.imageUrl });
+    if (m.size) modelSize.set(m.name, m.size);
+  }
   $('count').textContent = '已同步 ' + models.length + ' 个产品';
   render();
 }
-async function saveCatalog(added){
+async function saveCatalog(added, sizeMap){
   const f = await getContents(TARGET_REPO, 'catalog.json');
   let prev = { models: [] };
   if (f && f.content) { try { prev = JSON.parse(b64Utf8(f.content)); } catch(e){} }
   const byName = new Map((prev.models || []).map(m => [m.name, m]));
   for (const m of (added || [])) if (!byName.has(m.name)) byName.set(m.name, m);
-  const out = { version:1, updatedAt:new Date().toISOString(), models:Array.from(byName.values()).sort((a,b)=>a.name.localeCompare(b.name,'zh')) };
+  if (sizeMap) for (const [name, sz] of sizeMap) {
+    const rec = byName.get(name);
+    if (rec) rec.size = sz;
+  }
+  const out = { version:2, updatedAt:new Date().toISOString(), models:Array.from(byName.values()).sort((a,b)=>a.name.localeCompare(b.name,'zh')) };
   await putFile(TARGET_REPO, 'catalog.json', utf8B64(JSON.stringify(out, null, 2)), '更新产品目录清单', f && f.sha);
   models = out.models.map(m => ({ name:m.name, imageUrl:m.imageUrl || '' }));
   existingImages = new Map(out.models.filter(m=>m.imageUrl).map(m => [m.name, { name:m.imageName || m.imageUrl.split('/').pop(), url:m.imageUrl }]));
+  modelSize = new Map(out.models.filter(m=>m.size).map(m => [m.name, m.size]));
   $('count').textContent = '已同步 ' + models.length + ' 个产品';
   render();
 }
@@ -469,7 +519,12 @@ function buildMd(name, f, productImg){
   let s = '# ' + name + ' · 包装项目\n\n';
   if (f.operator || f.updatedAt) s += '> 操作人：' + (f.operator || '-') + ' · 更新：' + (f.updatedAt || '-') + '\n\n';
   s += '## 产品图片\n\n' + (productImg ? '![](images/' + p(productImg) + ')\n' : '（暂无图片）\n') + '\n';
-  s += '## 产品尺寸\n\n- 长（mm）：' + (f.size.length || '待补充') + '\n- 宽（mm）：' + (f.size.width || '待补充') + '\n- 高（mm）：' + (f.size.height || '待补充') + '\n\n';
+  const szText = formatSize(modelSize.get(name)) || formatSize(f.size);
+  s += '## 产品尺寸与重量\n\n';
+  if (szText) s += '- 产品尺寸：' + szText + '\n';
+  if (f.netWeight) s += '- 净重（kg）：' + f.netWeight + '\n';
+  if (f.grossWeight) s += '- 毛重（kg）：' + f.grossWeight + '\n';
+  s += '\n';
   s += '## 包材\n\n';
   s += '- 外箱：' + ([pick('外箱'), f.material.carton].filter(Boolean).join('；') || '待补充') + '\n';
   s += '- 缓冲材料：' + ([pick('缓冲材料'), f.material.buffer].filter(Boolean).join('；') || '待补充') + '\n';
@@ -526,13 +581,18 @@ async function syncNew(){
       const dir = await getContents(BACKUP_REPO, 'products');
       if (Array.isArray(dir)) for (const it of dir) if (it.type === 'dir') list.push({ name: it.name, code: it.name, image_url: '' });
     }
+    const sizeMap = new Map();
+    list.filter(p => p && !p.deleted_at).forEach(p => {
+      const name = safeName(p.name || p.code);
+      if (name) sizeMap.set(name, { length:p.product_length || '', width:p.product_width || '', height:p.product_height || '' });
+    });
     const dedup = new Map();
     list.filter(p => p && !p.deleted_at).forEach(p => {
       const name = safeName(p.name || p.code);
       if (name) dedup.set(name, { name, code: safeName(p.code || p.name), image_url: p.image_url || '' });
     });
     const news = Array.from(dedup.values()).filter(p => !models.some(m => m.name === p.name)).sort((a,b) => a.name.localeCompare(b.name, 'zh'));
-    if (!news.length) { setStatus('同步完成：新增 ' + matAdded + ' 项排产包装材料；型号已是最新。', 'ok'); $('btn-sync').disabled = false; return; }
+    if (!news.length) { if (sizeMap.size) await saveCatalog([], sizeMap); setStatus('同步完成：新增 ' + matAdded + ' 项排产包装材料、已刷新排产尺寸；型号已是最新。', 'ok'); $('btn-sync').disabled = false; return; }
     let ok = 0, imgCount = 0;
     const added = [];
     for (const p of news) {
@@ -557,14 +617,14 @@ async function syncNew(){
       ok++;
       setStatus('正在同步 ' + ok + '/' + news.length + '：' + p.name + ' …');
     }
-    if (added.length) await saveCatalog(added);
+    if (added.length || sizeMap.size) await saveCatalog(added, sizeMap);
     setStatus('同步完成：新增 ' + ok + ' 个型号、' + imgCount + ' 张图片、' + matAdded + ' 项排产包装材料；已有包装项目未改动。', 'ok');
   } catch(e) { setStatus('同步失败：' + e.message, 'err'); }
   $('btn-sync').disabled = false;
 }
 
 function renderThumb(url){
-  return '<div class="thumb"><img src="'+esc(url)+'" alt=""><span class="del" data-url="'+esc(url)+'">×</span></div>';
+  return '<div class="thumb"><img src="'+esc(localPreview.get(url) || url)+'" alt=""><span class="del" data-url="'+esc(url)+'">×</span></div>';
 }
 function renderImages(){
   const bind = (el, arr) => {
@@ -583,11 +643,16 @@ function renderSteps(){
   const box = $('steps');
   box.innerHTML = form.steps.map((st,i) =>
     '<div class="step" data-idx="'+i+'"><div class="step-head"><span>第 '+(i+1)+' 步</span>'
-    + '<button class="ghost" data-del="'+i+'">删除</button></div>'
+    + '<div class="mini-actions">'
+    + '<button class="ghost" data-up="'+i+'"'+(i===0?' disabled':'')+'>↑</button>'
+    + '<button class="ghost" data-down="'+i+'"'+(i===form.steps.length-1?' disabled':'')+'>↓</button>'
+    + '<button class="ghost" data-del="'+i+'">删除</button></div></div>'
     + '<textarea class="step-text" placeholder="这一步怎么做">'+esc(st.text)+'</textarea>'
     + '<div class="imgblock">'+st.images.map(renderThumb).join('')+'</div>'
     + '<label class="upload">＋ 上传本步图片<input type="file" accept="image/*" multiple data-step="'+i+'" /></label></div>'
   ).join('');
+  box.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i=Number(b.dataset.up), t=form.steps[i-1]; form.steps[i-1]=form.steps[i]; form.steps[i]=t; renderSteps(); });
+  box.querySelectorAll('[data-down]').forEach(b => b.onclick = () => { const i=Number(b.dataset.down), t=form.steps[i+1]; form.steps[i+1]=form.steps[i]; form.steps[i]=t; renderSteps(); });
   box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { form.steps.splice(Number(b.dataset.del),1); renderSteps(); });
   box.querySelectorAll('.step-text').forEach((t,i) => t.oninput = () => { form.steps[i].text = t.value; });
   box.querySelectorAll('.del').forEach(b => b.onclick = () => {
@@ -598,12 +663,11 @@ function renderSteps(){
   box.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = () => {
     const files = Array.from(inp.files || []);
     inp.value = '';
-    if (files.length) uploadFiles(files, inp.dataset.step).catch(e => setStatus('上传失败：' + e.message, 'err'));
+    if (files.length) uploadFiles(files, inp.dataset.step).catch(e => { setStatus('上传失败：' + e.message, 'err'); showToast('上传失败：' + e.message, 'err'); });
   });
 }
 function fillForm(f){
   form = Object.assign(blankForm(), f || {});
-  form.size = Object.assign({length:'',width:'',height:''}, form.size || {});
   form.material = Object.assign({carton:'',buffer:'',tape:'',desc:'',images:[],selected:{}}, form.material || {});
   form.material.selected = form.material.selected || {};
   form.packing = Object.assign({perBox:'',method:'',images:[]}, form.packing || {});
@@ -611,9 +675,11 @@ function fillForm(f){
   form.steps.forEach(st => { st.text = st.text || ''; st.images = Array.isArray(st.images) ? st.images : []; });
   form.otherImages = Array.isArray(form.otherImages) ? form.otherImages : [];
   $('f-operator').value = form.operator || '';
-  $('f-length').value = form.size.length || '';
-  $('f-width').value = form.size.width || '';
-  $('f-height').value = form.size.height || '';
+  const szText = formatSize(modelSize.get(activeModel));
+  $('f-size-line').textContent = szText;
+  $('f-size-line').className = 'size-line' + (szText ? '' : ' empty');
+  $('f-netweight').value = form.netWeight || '';
+  $('f-grossweight').value = form.grossWeight || '';
   $('f-carton').value = form.material.carton || '';
   $('f-buffer').value = form.material.buffer || '';
   $('f-tape').value = form.material.tape || '';
@@ -621,12 +687,14 @@ function fillForm(f){
   $('f-perbox').value = form.packing.perBox || '';
   $('f-method').value = form.packing.method || '';
   $('f-notes').value = form.notes || '';
+  $('steps-quick').value = '';
   renderOptions();
   renderImages();
 }
 function collectForm(){
   form.operator = $('f-operator').value.trim();
-  form.size = { length:$('f-length').value.trim(), width:$('f-width').value.trim(), height:$('f-height').value.trim() };
+  form.netWeight = $('f-netweight').value.trim();
+  form.grossWeight = $('f-grossweight').value.trim();
   form.material.carton = $('f-carton').value.trim();
   form.material.buffer = $('f-buffer').value.trim();
   form.material.tape = $('f-tape').value.trim();
@@ -646,14 +714,17 @@ function roImgs(arr){
 function roLine(k, v){ return v ? '<div class="ro-line"><b>'+esc(k)+'：</b>'+esc(v)+'</div>' : ''; }
 function buildReadView(f){
   f = f || blankForm();
-  const sz = f.size || {}, mt = f.material || {}, pk = f.packing || {}, sel = mt.selected || {};
+  const mt = f.material || {}, pk = f.packing || {}, sel = mt.selected || {};
   let s = '';
   if (f.operator || f.updatedAt) s += '<div class="ro-line">操作人：'+esc(f.operator || '-')+' · 更新：'+esc(f.updatedAt || '-')+'</div>';
-  s += '<div class="section"><h3>产品尺寸</h3><div class="ro-grid">'
-    + '<div class="ro-cell"><div class="k">长（mm）</div><div class="v">'+esc(sz.length || '待补充')+'</div></div>'
-    + '<div class="ro-cell"><div class="k">宽（mm）</div><div class="v">'+esc(sz.width || '待补充')+'</div></div>'
-    + '<div class="ro-cell"><div class="k">高（mm）</div><div class="v">'+esc(sz.height || '待补充')+'</div></div>'
-    + '</div></div>';
+  const szText = formatSize(modelSize.get(activeModel)) || formatSize(f.size);
+  const weights = [f.netWeight ? '净重：'+esc(f.netWeight)+' kg' : '', f.grossWeight ? '毛重：'+esc(f.grossWeight)+' kg' : ''].filter(Boolean).join('　');
+  if (szText || weights) {
+    s += '<div class="section"><h3>产品尺寸与重量</h3>'
+      + (szText ? '<div class="ro-line"><b>产品尺寸：</b>'+esc(szText)+'</div>' : '')
+      + (weights ? '<div class="ro-line">'+weights+'</div>' : '')
+      + '</div>';
+  }
   s += '<div class="section"><h3>包材</h3>';
   const chips = Object.keys(sel).map(g => (sel[g] || []).map(v => '<span class="ro-chip">'+esc(v)+'</span>').join('')).join('');
   if (chips) s += '<div class="ro-chips">'+chips+'</div>';
@@ -718,7 +789,8 @@ async function compressImage(file){
         const ctx = cv.getContext('2d');
         ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(cv.toDataURL('image/jpeg', 0.82).split(',')[1]);
+        const dataUrl = cv.toDataURL('image/jpeg', 0.82);
+        resolve({ b64: dataUrl.split(',')[1], dataUrl });
       };
       img.src = reader.result;
     };
@@ -733,14 +805,20 @@ async function uploadFiles(files, target){
     : target === 'other' ? form.otherImages
     : form.steps[Number(target)].images;
   for (const file of files) {
-    setStatus('正在压缩并上传图片：' + file.name + ' …');
-    const b64 = await compressImage(file);
+    showToast('正在压缩并上传：' + file.name + ' …', 'busy');
+    let res;
+    try { res = await compressImage(file); }
+    catch(e) { showToast('图片处理失败：' + e.message, 'err'); return; }
     const name = 'packing_' + Date.now() + '_' + Math.random().toString(36).slice(2,6) + '.jpg';
     const path = 'products/' + activeModel + '/packing/' + name;
-    await putFile(TARGET_REPO, path, b64, '上传包装图片：' + activeModel);
-    arr.push(rawUrl(TARGET_REPO, path));
+    try { await putFile(TARGET_REPO, path, res.b64, '上传包装图片：' + activeModel); }
+    catch(e) { showToast('上传失败：' + e.message, 'err'); setStatus('上传失败：' + e.message, 'err'); return; }
+    const url = rawUrl(TARGET_REPO, path);
+    localPreview.set(url, res.dataUrl);
+    arr.push(url);
+    renderImages();
   }
-  renderImages();
+  showToast('图片已上传，记得点「保存」把内容存下来。', 'ok');
   setStatus('图片已上传（记得点「保存」把内容存下来）。', 'ok');
 }
 
@@ -796,11 +874,24 @@ $('opt-groups').onclick = e => {
   const chip = e.target.closest('.chip');
   if (chip && chip.dataset.g) toggleOption(chip.dataset.g, chip.dataset.v);
 };
-$('btn-add-step').onclick = () => { form.steps.push({ text:'', images:[] }); renderSteps(); };
+$('btn-add-step').onclick = () => {
+  form.steps.push({ text:'', images:[] }); renderSteps();
+  const ta = $('steps').querySelectorAll('.step-text');
+  if (ta.length) { const last = ta[ta.length-1]; last.focus(); last.scrollIntoView({ behavior:'smooth', block:'center' }); }
+};
+$('btn-steps-gen').onclick = () => {
+  const lines = ($('steps-quick').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if (!lines.length) { showToast('先写几行步骤，每行一步。', 'err'); return; }
+  for (const line of lines) form.steps.push({ text:line, images:[] });
+  $('steps-quick').value = '';
+  renderSteps();
+  showToast('已生成 ' + lines.length + ' 步，可继续补图或调顺序。', 'ok');
+  $('steps').scrollIntoView({ behavior:'smooth', block:'start' });
+};
 document.querySelectorAll('#mask > .modal > .section .upload input[type=file]').forEach(inp => inp.onchange = () => {
   const files = Array.from(inp.files || []);
   inp.value = '';
-  if (files.length) uploadFiles(files, inp.dataset.target).catch(e => setStatus('上传失败：' + e.message, 'err'));
+  if (files.length) uploadFiles(files, inp.dataset.target).catch(e => { setStatus('上传失败：' + e.message, 'err'); showToast('上传失败：' + e.message, 'err'); });
 });
 
 (async () => {
@@ -808,5 +899,6 @@ document.querySelectorAll('#mask > .modal > .section .upload input[type=file]').
   catch(e) { setStatus('加载失败：' + e.message, 'err'); }
 })();
 </script>
+<div class="toast" id="toast"></div>
 </body>
 </html>
