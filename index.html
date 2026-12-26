@@ -19,6 +19,7 @@
   button{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
   button:hover{filter:brightness(1.08)}
   button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  button.mini{padding:4px 10px;font-size:11px;font-weight:400}
   button:disabled{opacity:.55;cursor:not-allowed}
   .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
   input[type=password],input[type=text],textarea{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 13px;outline:none;font:inherit;width:100%}
@@ -40,14 +41,22 @@
   .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(780px,100%);max-height:92vh;overflow:auto;padding:20px}
   .modal.small{width:min(440px,100%)}
   .modal h2{margin:0 0 4px;font-size:19px}
-  .modal h3{margin:0 0 10px;font-size:14px;color:var(--text)}
+  .modal h3{margin:0;font-size:14px;color:var(--text)}
   .sub{color:var(--muted);font-size:12px;margin-top:2px}
   .preview{margin:12px 0 18px}
   .preview img{max-width:220px;max-height:180px;border-radius:10px;object-fit:contain;background:var(--panel2)}
   .section{border-top:1px solid var(--line);padding:16px 0}
+  .sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
   .field{margin-bottom:10px}
   .field label,.field-title{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
   .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .opt-group{margin-bottom:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{position:relative;background:var(--panel2);color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:12px;font-weight:400;cursor:pointer}
+  .chip:hover{border-color:var(--accent);color:var(--text)}
+  .chip.on{background:rgba(91,156,248,.18);border-color:var(--accent);color:#bcd8ff}
+  .chip.add{border-style:dashed}
+  .chip .del{position:absolute;top:-6px;right:-5px;width:17px;height:17px;line-height:15px;text-align:center;border-radius:50%;background:var(--warn);color:#111;font-size:11px;padding:0}
   .imgblock{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .thumb{position:relative;width:82px;height:82px;border-radius:9px;overflow:hidden;background:var(--panel2);border:1px solid var(--line)}
   .thumb img{width:100%;height:100%;object-fit:cover}
@@ -79,12 +88,25 @@
 <div class="mask" id="token-mask">
   <div class="modal small">
     <h2>填写 GitHub 令牌</h2>
-    <div class="sub">用于同步新增型号、上传图片和保存包装项目。令牌只存本设备浏览器，不写进网页或仓库。</div>
+    <div class="sub">用于同步新增型号、上传图片、保存包装项目或增删包材选项。令牌只存本设备浏览器，不写进网页或仓库。</div>
     <input type="password" class="token-input" id="token" placeholder="粘贴 GitHub 令牌" autocomplete="off" />
     <label class="remember"><input type="checkbox" id="remember" checked />记住本机，下次不用再填</label>
     <div class="actions">
       <button class="ghost" id="tk-cancel">取消</button>
       <button id="tk-ok">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新增包材选项弹窗 -->
+<div class="mask" id="opt-mask">
+  <div class="modal small">
+    <h2 id="opt-title">添加包材选项</h2>
+    <div class="sub">添加后存进 baozhuang 仓库，所有人的手机下次打开都能看到。</div>
+    <input type="text" class="token-input" id="opt-name" placeholder="输入包材名称，例如：五层加硬纸箱" />
+    <div class="actions">
+      <button class="ghost" id="opt-cancel">取消</button>
+      <button id="opt-ok">添加</button>
     </div>
   </div>
 </div>
@@ -111,10 +133,11 @@
     </div>
 
     <div class="section">
-      <h3>包材</h3>
-      <div class="field"><input type="text" id="f-carton" placeholder="外箱规格 / 箱型" /></div>
-      <div class="field"><input type="text" id="f-buffer" placeholder="缓冲材料（泡沫、珍珠棉等）" /></div>
-      <div class="field"><input type="text" id="f-tape" placeholder="胶带 / 标签 / 封箱方式" /></div>
+      <div class="sec-head"><h3>包材</h3><button class="ghost mini" id="btn-manage-opts">管理选项</button></div>
+      <div id="opt-groups"></div>
+      <div class="field"><input type="text" id="f-carton" placeholder="外箱规格 / 箱型（补充填写）" /></div>
+      <div class="field"><input type="text" id="f-buffer" placeholder="缓冲材料（补充填写）" /></div>
+      <div class="field"><input type="text" id="f-tape" placeholder="胶带 / 标签（补充填写）" /></div>
       <div class="field"><textarea id="f-material-desc" placeholder="包材补充说明"></textarea></div>
       <div class="imgblock" id="img-material"></div>
       <label class="upload">＋ 上传包材图片<input type="file" accept="image/*" multiple data-target="material" /></label>
@@ -155,14 +178,23 @@ const BACKUP_REPO = 'luohaijun8888-art/paichan';
 const GALLERY_REPO = 'luohaijun8888-art/artisan-gallery';
 const TARGET_REPO = 'luohaijun8888-art/baozhuang';
 const TOKEN_KEY = 'baozhuang_github_token_v1';
+const OPTIONS_PATH = 'packing-options.json';
+const DEFAULT_OPTIONS = {
+  '外箱': ['五层瓦楞纸箱','七层加强纸箱','三层瓦楞纸箱','纸箱+护角','木架','木箱','定制箱'],
+  '缓冲材料': ['珍珠棉(EPE)','泡沫板','气泡膜','护角条','EPE护边','蜂窝纸','纸板隔断'],
+  '封箱/标签': ['封箱胶带','打包带','缠绕膜','箱唛标签','易碎标签','防潮标签','条码贴'],
+  '其他防护': ['防潮袋','干燥剂','防尘膜','防刮保护膜']
+};
 
 let token = '';
 let models = [];
 let existingImages = new Map();
-let activeModel = null;
-let activeJsonSha = null;
-let activeMdSha = null;
+let options = JSON.parse(JSON.stringify(DEFAULT_OPTIONS));
+let optionsSha = null;
+let manageOpts = false;
+let optGroup = '';
 let pendingAction = null;
+let activeModel = null;
 let form = blankForm();
 
 const $ = id => document.getElementById(id);
@@ -171,7 +203,7 @@ const safeName = s => String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '_').trim
 const rawUrl = (repo, path) => RAW + repo + '/main/' + path.split('/').map(encodeURIComponent).join('/');
 function blankForm(){
   return { operator:'', updatedAt:'', size:{length:'',width:'',height:''},
-    material:{carton:'',buffer:'',tape:'',desc:'',images:[]},
+    material:{carton:'',buffer:'',tape:'',desc:'',images:[],selected:{}},
     packing:{perBox:'',method:'',images:[]},
     steps:[], notes:'', otherImages:[] };
 }
@@ -220,6 +252,70 @@ async function putFile(repo, path, contentB64, message, sha){
   return res.json();
 }
 
+async function loadOptions(){
+  const f = await getContents(TARGET_REPO, OPTIONS_PATH);
+  if (f && f.content) {
+    try {
+      const d = JSON.parse(b64Utf8(f.content));
+      if (d && typeof d === 'object' && !Array.isArray(d)) { options = d; optionsSha = f.sha; }
+    } catch(e){}
+  }
+  if (!optionsSha) {
+    try {
+      const r = await putFile(TARGET_REPO, OPTIONS_PATH, utf8B64(JSON.stringify(options, null, 2)), '初始化包材选项清单');
+      optionsSha = r.content.sha;
+    } catch(e){}
+  }
+  renderOptions();
+}
+async function saveOptions(msg){
+  if (!token) { askToken(() => saveOptions(msg)); return; }
+  const f = await getContents(TARGET_REPO, OPTIONS_PATH);
+  const r = await putFile(TARGET_REPO, OPTIONS_PATH, utf8B64(JSON.stringify(options, null, 2)), msg, (f && f.sha) || optionsSha);
+  optionsSha = r.content.sha;
+  renderOptions();
+}
+function renderOptions(){
+  $('btn-manage-opts').textContent = manageOpts ? '完成管理' : '管理选项';
+  const sel = form.material.selected || {};
+  $('opt-groups').innerHTML = Object.keys(options).map(g =>
+    '<div class="opt-group"><div class="field-title">'+esc(g)+'</div><div class="chips">'
+    + options[g].map(v => {
+      const on = (sel[g] || []).includes(v);
+      return '<button class="chip'+(on?' on':'')+'" data-g="'+esc(g)+'" data-v="'+esc(v)+'">'
+        + esc(v) + (manageOpts ? '<span class="del" title="删除选项">×</span>' : '') + '</button>';
+    }).join('')
+    + '<button class="chip add" data-add="'+esc(g)+'">＋ 添加</button></div></div>'
+  ).join('');
+}
+function toggleOption(g, v){
+  if (!form.material.selected[g]) form.material.selected[g] = [];
+  const arr = form.material.selected[g];
+  const i = arr.indexOf(v);
+  if (i >= 0) arr.splice(i,1); else arr.push(v);
+  renderOptions();
+}
+function askAddOption(g){ optGroup = g; $('opt-title').textContent = '添加到「' + g + '」'; $('opt-name').value = ''; $('opt-mask').classList.add('show'); $('opt-name').focus(); }
+async function confirmAddOption(){
+  const v = $('opt-name').value.trim();
+  if (!v) { $('opt-name').focus(); return; }
+  if (options[optGroup].includes(v)) { setStatus('「' + v + '」已经在清单里了。', 'err'); $('opt-mask').classList.remove('show'); return; }
+  options[optGroup].push(v);
+  if (!form.material.selected[optGroup]) form.material.selected[optGroup] = [];
+  form.material.selected[optGroup].push(v);
+  $('opt-mask').classList.remove('show');
+  setStatus('正在保存包材清单…');
+  try { await saveOptions('新增包材选项：' + optGroup + ' / ' + v); setStatus('已添加「' + v + '」，大家下次打开就能看到。', 'ok'); }
+  catch(e) { setStatus('添加失败：' + e.message, 'err'); }
+}
+async function delOption(g, v){
+  if (!confirm('从共用清单里删除「' + v + '」？所有人的手机都会少这一项。')) return;
+  options[g] = options[g].filter(x => x !== v);
+  if (form.material.selected[g]) form.material.selected[g] = form.material.selected[g].filter(x => x !== v);
+  try { await saveOptions('删除包材选项：' + g + ' / ' + v); setStatus('已删除「' + v + '」。', 'ok'); }
+  catch(e) { setStatus('删除失败：' + e.message, 'err'); }
+}
+
 async function loadModels(){
   const tree = await ghJson(API + '/repos/' + TARGET_REPO + '/git/trees/main?recursive=1');
   const byModel = new Map();
@@ -264,11 +360,19 @@ function templateMd(name, imgName){
 function buildMd(name, f, productImg){
   const p = path => path.split('/').map(encodeURIComponent).join('/');
   const imgLine = arr => (arr || []).map(u => '![](' + p(u.replace(RAW + TARGET_REPO + '/main/', '')) + ')').join('\n');
+  const sel = f.material.selected || {};
+  const pick = g => (sel[g] || []).join('、');
   let s = '# ' + name + ' · 包装项目\n\n';
   if (f.operator || f.updatedAt) s += '> 操作人：' + (f.operator || '-') + ' · 更新：' + (f.updatedAt || '-') + '\n\n';
   s += '## 产品图片\n\n' + (productImg ? '![](images/' + p(productImg) + ')\n' : '（暂无图片）\n') + '\n';
   s += '## 产品尺寸\n\n- 长（mm）：' + (f.size.length || '待补充') + '\n- 宽（mm）：' + (f.size.width || '待补充') + '\n- 高（mm）：' + (f.size.height || '待补充') + '\n\n';
-  s += '## 包材\n\n- 外箱：' + (f.material.carton || '待补充') + '\n- 缓冲材料：' + (f.material.buffer || '待补充') + '\n- 胶带/标签：' + (f.material.tape || '待补充') + '\n';
+  s += '## 包材\n\n';
+  s += '- 外箱：' + ([pick('外箱'), f.material.carton].filter(Boolean).join('；') || '待补充') + '\n';
+  s += '- 缓冲材料：' + ([pick('缓冲材料'), f.material.buffer].filter(Boolean).join('；') || '待补充') + '\n';
+  s += '- 胶带/标签：' + ([pick('封箱/标签'), f.material.tape].filter(Boolean).join('；') || '待补充') + '\n';
+  for (const g of Object.keys(sel)) {
+    if (!['外箱','缓冲材料','封箱/标签'].includes(g) && (sel[g] || []).length) s += '- ' + g + '：' + pick(g) + '\n';
+  }
   if (f.material.desc) s += '\n' + f.material.desc + '\n';
   if (f.material.images.length) s += '\n' + imgLine(f.material.images) + '\n';
   s += '\n## 装箱方式\n\n- 每箱数量：' + (f.packing.perBox || '待补充') + '\n';
@@ -331,8 +435,7 @@ async function syncNew(){
         else if (p.imageFile && p.imageFile.url) {
           const resp = await fetch(p.imageFile.url);
           if (resp.ok) {
-            const buf = await resp.arrayBuffer();
-            const bytes = new Uint8Array(buf);
+            const bytes = new Uint8Array(await resp.arrayBuffer());
             let out = '';
             for (let i=0;i<bytes.length;i+=0x8000) out += String.fromCharCode.apply(null, bytes.subarray(i, i+0x8000));
             await putFile(TARGET_REPO, prefix + 'images/' + p.imageFile.name, btoa(out), '新增产品图片：' + p.name);
@@ -350,12 +453,12 @@ async function syncNew(){
   $('btn-sync').disabled = false;
 }
 
-function renderThumb(url, onDel){
+function renderThumb(url){
   return '<div class="thumb"><img src="'+esc(url)+'" alt=""><span class="del" data-url="'+esc(url)+'">×</span></div>';
 }
 function renderImages(){
   const bind = (el, arr) => {
-    el.innerHTML = arr.map(u => renderThumb(u, arr)).join('');
+    el.innerHTML = arr.map(renderThumb).join('');
     el.querySelectorAll('.del').forEach(b => b.onclick = () => {
       const i = arr.indexOf(b.dataset.url);
       if (i >= 0) { arr.splice(i,1); renderImages(); }
@@ -372,7 +475,7 @@ function renderSteps(){
     '<div class="step" data-idx="'+i+'"><div class="step-head"><span>第 '+(i+1)+' 步</span>'
     + '<button class="ghost" data-del="'+i+'">删除</button></div>'
     + '<textarea class="step-text" placeholder="这一步怎么做">'+esc(st.text)+'</textarea>'
-    + '<div class="imgblock">'+st.images.map(u => renderThumb(u, st.images)).join('')+'</div>'
+    + '<div class="imgblock">'+st.images.map(renderThumb).join('')+'</div>'
     + '<label class="upload">＋ 上传本步图片<input type="file" accept="image/*" multiple data-step="'+i+'" /></label></div>'
   ).join('');
   box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { form.steps.splice(Number(b.dataset.del),1); renderSteps(); });
@@ -382,11 +485,17 @@ function renderSteps(){
     const i = step.images.indexOf(b.dataset.url);
     if (i >= 0) { step.images.splice(i,1); renderSteps(); }
   });
+  box.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = () => {
+    const files = Array.from(inp.files || []);
+    inp.value = '';
+    if (files.length) uploadFiles(files, inp.dataset.step).catch(e => setStatus('上传失败：' + e.message, 'err'));
+  });
 }
 function fillForm(f){
   form = Object.assign(blankForm(), f || {});
   form.size = Object.assign({length:'',width:'',height:''}, form.size || {});
-  form.material = Object.assign({carton:'',buffer:'',tape:'',desc:'',images:[]}, form.material || {});
+  form.material = Object.assign({carton:'',buffer:'',tape:'',desc:'',images:[],selected:{}}, form.material || {});
+  form.material.selected = form.material.selected || {};
   form.packing = Object.assign({perBox:'',method:'',images:[]}, form.packing || {});
   form.steps = Array.isArray(form.steps) ? form.steps : [];
   form.steps.forEach(st => { st.text = st.text || ''; st.images = Array.isArray(st.images) ? st.images : []; });
@@ -402,6 +511,7 @@ function fillForm(f){
   $('f-perbox').value = form.packing.perBox || '';
   $('f-method').value = form.packing.method || '';
   $('f-notes').value = form.notes || '';
+  renderOptions();
   renderImages();
 }
 function collectForm(){
@@ -418,14 +528,12 @@ function collectForm(){
 }
 
 async function openModel(model){
-  activeModel = model; activeJsonSha = null; activeMdSha = null;
+  activeModel = model;
   $('m-title').textContent = model + ' · 包装项目';
-  $('m-sub').textContent = '可填写包材、装箱方式与步骤，上传图片后点保存';
+  $('m-sub').textContent = '可勾选包材、填写装箱方式与步骤，上传图片后点保存';
   const jf = await getContents(TARGET_REPO, 'products/' + model + '/包装项目.json');
   let data = null;
-  if (jf && jf.content) { try { data = JSON.parse(b64Utf8(jf.content)); activeJsonSha = jf.sha; } catch(e){} }
-  const mf = await getContents(TARGET_REPO, 'products/' + model + '/包装项目.md');
-  if (mf) activeMdSha = mf.sha;
+  if (jf && jf.content) { try { data = JSON.parse(b64Utf8(jf.content)); } catch(e){} }
   fillForm(data);
   $('m-preview').innerHTML = (existingImages.get(model) || {}).url ? '<img src="'+esc(existingImages.get(model).url)+'" alt="">' : '';
   $('mask').classList.add('show');
@@ -443,9 +551,10 @@ async function compressImage(file){
         let w = img.width, h = img.height;
         if (w > max || h > max) { const r = Math.min(max/w, max/h); w = Math.round(w*r); h = Math.round(h*r); }
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-        cv.getContext('2d').drawImage(img, 0, 0, w, h);
-        const data = cv.toDataURL('image/jpeg', 0.82).split(',')[1];
-        resolve(data);
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(cv.toDataURL('image/jpeg', 0.82).split(',')[1]);
       };
       img.src = reader.result;
     };
@@ -459,7 +568,7 @@ async function uploadFiles(files, target){
     : target === 'other' ? form.otherImages
     : form.steps[Number(target)].images;
   for (const file of files) {
-    setStatus('正在上传图片：' + file.name + ' …');
+    setStatus('正在压缩并上传图片：' + file.name + ' …');
     const b64 = await compressImage(file);
     const name = 'packing_' + Date.now() + '_' + Math.random().toString(36).slice(2,6) + '.jpg';
     const path = 'products/' + activeModel + '/packing/' + name;
@@ -480,10 +589,10 @@ async function saveModel(){
   setStatus('正在保存 ' + activeModel + ' …');
   const jf = await getContents(TARGET_REPO, jsonPath);
   await putFile(TARGET_REPO, jsonPath, utf8B64(JSON.stringify(form, null, 2)),
-    '更新包装项目：' + activeModel + (form.operator ? '（操作人：' + form.operator + '）' : ''), (jf && jf.sha) || activeJsonSha);
+    '更新包装项目：' + activeModel + (form.operator ? '（操作人：' + form.operator + '）' : ''), jf && jf.sha);
   const mf = await getContents(TARGET_REPO, mdPath);
   const md = buildMd(activeModel, form, (existingImages.get(activeModel) || {}).name || '');
-  await putFile(TARGET_REPO, mdPath, utf8B64(md), '更新包装项目说明：' + activeModel, (mf && mf.sha) || activeMdSha);
+  await putFile(TARGET_REPO, mdPath, utf8B64(md), '更新包装项目说明：' + activeModel, mf && mf.sha);
   $('mask').classList.remove('show');
   setStatus('已保存 ' + activeModel + (form.operator ? '（操作人：' + form.operator + '）' : '') + '。', 'ok');
 }
@@ -507,17 +616,27 @@ $('tk-ok').onclick = () => {
   closeToken();
   if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); }
 };
+$('btn-manage-opts').onclick = () => { manageOpts = !manageOpts; renderOptions(); };
+$('opt-cancel').onclick = () => $('opt-mask').classList.remove('show');
+$('opt-ok').onclick = confirmAddOption;
+$('opt-mask').onclick = e => { if (e.target === $('opt-mask')) $('opt-mask').classList.remove('show'); };
+$('opt-groups').onclick = e => {
+  const del = e.target.closest('.del');
+  if (del) { const chip = del.closest('.chip'); delOption(chip.dataset.g, chip.dataset.v); return; }
+  const add = e.target.closest('[data-add]');
+  if (add) { askAddOption(add.dataset.add); return; }
+  const chip = e.target.closest('.chip');
+  if (chip && chip.dataset.g) toggleOption(chip.dataset.g, chip.dataset.v);
+};
 $('btn-add-step').onclick = () => { form.steps.push({ text:'', images:[] }); renderSteps(); };
-document.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = () => {
+document.querySelectorAll('#mask > .modal > .section .upload input[type=file]').forEach(inp => inp.onchange = () => {
   const files = Array.from(inp.files || []);
   inp.value = '';
-  if (!files.length) return;
-  const target = inp.dataset.step !== undefined ? inp.dataset.step : inp.dataset.target;
-  uploadFiles(files, target).catch(e => setStatus('上传失败：' + e.message, 'err'));
+  if (files.length) uploadFiles(files, inp.dataset.target).catch(e => setStatus('上传失败：' + e.message, 'err'));
 });
 
 (async () => {
-  try { await loadModels(); setStatus(''); }
+  try { await Promise.all([loadModels(), loadOptions()]); setStatus(''); }
   catch(e) { setStatus('加载失败：' + e.message, 'err'); }
 })();
 </script>
