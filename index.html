@@ -237,7 +237,7 @@
     </div>
   </header>
   <div class="toolbar">
-    <input type="text" id="search" placeholder="搜索型号、包材、操作人、备注…" />
+    <input type="text" id="search" placeholder="搜索型号、包材、备注…" />
     <select id="sort">
       <option value="name">按型号排序</option>
       <option value="updated">按最近更新</option>
@@ -356,10 +356,6 @@
           <button type="button" class="chip" data-status="done">已完成</button>
         </div>
         <button class="ghost mini" id="btn-restore-cover">更换产品图</button>
-      </div>
-      <div class="field">
-        <label>操作人（填名字，方便知道是谁更新的）</label>
-        <input type="text" id="f-operator" placeholder="例如：王师傅" />
       </div>
     </div>
 
@@ -547,7 +543,7 @@ function setupViewport(){
   } else window.addEventListener('resize', sync);
 }
 function blankForm(){
-  return { status:'draft', operator:'', updatedAt:'', netWeight:'', grossWeight:'',
+  return { status:'draft', updatedAt:'', netWeight:'', grossWeight:'',
     material:{carton:'',buffer:'',tape:'',desc:'',images:[],selected:{}},
     materials:[],
     packing:{perBox:'',method:'',images:[]},
@@ -968,7 +964,7 @@ function loadModels(){
 }
 function applyCatalog(data){
   if (!data || !Array.isArray(data.models)) throw new Error('产品目录读取失败');
-  models = data.models.map(m => ({ name:m.name, imageUrl:m.imageUrl || '', thumbUrl:m.thumbUrl || '', status:m.status || 'draft', operator:m.operator || '', updatedAt:m.updatedAt || '', keywords:m.keywords || '' }));
+  models = data.models.map(m => ({ name:m.name, imageUrl:m.imageUrl || '', thumbUrl:m.thumbUrl || '', status:m.status || 'draft', updatedAt:m.updatedAt || '', keywords:m.keywords || '' }));
   existingImages = new Map();
   modelSize = new Map();
   for (const m of data.models) {
@@ -1045,7 +1041,7 @@ function getCard(m){
   badge.textContent = m.status === 'done' ? '已完成' : '待补充';
   c.querySelector('.name').textContent = m.name;
   const upd = c.querySelector('.upd');
-  upd.textContent = m.updatedAt ? '更新：' + m.updatedAt + (m.operator ? ' · ' + m.operator : '') : '';
+  upd.textContent = m.updatedAt ? '更新：' + m.updatedAt : '';
   upd.style.display = m.updatedAt ? '' : 'none';
   return c;
 }
@@ -1055,7 +1051,7 @@ function render(){
   let list = models.filter(m => {
     if (filterMode !== 'all' && m.status !== filterMode) return false;
     if (!q) return true;
-    return [m.name, m.operator, m.keywords].join(' ').toLowerCase().includes(q);
+    return [m.name, m.keywords].join(' ').toLowerCase().includes(q);
   });
   const sort = $('sort').value;
   list = list.slice().sort((a,b) => sort === 'updated'
@@ -1100,7 +1096,7 @@ function buildMd(name, f, productImg){
   const sel = f.material.selected || {};
   const pick = g => (sel[g] || []).join('、');
   let s = '# ' + name + ' · 包装项目\n\n';
-  if (f.operator || f.updatedAt) s += '> 操作人：' + (f.operator || '-') + ' · 更新：' + (f.updatedAt || '-') + ' · 状态：' + (f.status === 'done' ? '已完成' : '待补充') + '\n\n';
+  if (f.updatedAt) s += '> 更新：' + f.updatedAt + ' · 状态：' + (f.status === 'done' ? '已完成' : '待补充') + '\n\n';
   s += '## 产品图片\n\n' + (productImg ? '![](images/' + encPath(productImg) + ')\n' : '（暂无图片）\n') + '\n';
   const szText = formatSize(modelSize.get(name)) || formatSize(f.size);
   s += '## 产品尺寸与重量\n\n';
@@ -1376,7 +1372,6 @@ function fillForm(f){
   form.steps = Array.isArray(form.steps) ? form.steps : [];
   form.steps.forEach(st => { st.text = st.text || ''; st.images = Array.isArray(st.images) ? st.images : []; });
   form.otherImages = Array.isArray(form.otherImages) ? form.otherImages : [];
-  $('f-operator').value = form.operator || '';
   const szText = formatSize(modelSize.get(activeModel));
   $('f-size-line').textContent = szText || '排产尺寸暂未带出，可在下方补充说明';
   $('f-size-line').className = 'size-line' + (szText ? '' : ' empty');
@@ -1398,7 +1393,6 @@ function fillForm(f){
   } else bar.classList.remove('show');
 }
 function collectForm(){
-  form.operator = $('f-operator').value.trim();
   form.netWeight = $('f-netweight').value.trim();
   form.grossWeight = $('f-grossweight').value.trim();
   form.packing.perBox = $('f-perbox').value.trim();
@@ -1421,7 +1415,7 @@ function buildReadView(f){
   const mt = f.material || {}, pk = f.packing || {}, sel = mt.selected || {};
   let s = '';
   if (f.status === 'done') s += '<div class="ro-line"><span class="ro-chip" style="background:rgba(55,201,139,.16);border-color:var(--ok);color:var(--ok)">已完成</span></div>';
-  if (f.operator || f.updatedAt) s += '<div class="ro-line">操作人：'+esc(f.operator || '-')+' · 更新：'+esc(f.updatedAt || '-')+'</div>';
+  if (f.updatedAt) s += '<div class="ro-line">更新：'+esc(f.updatedAt)+'</div>';
   const szText = formatSize(modelSize.get(activeModel)) || formatSize(f.size);
   const weights = [f.netWeight ? '净重：'+esc(f.netWeight)+' kg' : '', f.grossWeight ? '毛重：'+esc(f.grossWeight)+' kg' : ''].filter(Boolean).join('　');
   if (szText || weights) {
@@ -1474,7 +1468,7 @@ function printSheet(f){
   const cover = (existingImages.get(activeModel) || {}).url;
   let s = '<h1>'+esc(activeModel)+' · 包装作业单</h1>'
     + '<div class="p-meta">状态：'+(f.status === 'done' ? '已完成' : '待补充')
-    + '　操作人：'+esc(f.operator || '—')+'　更新：'+esc(f.updatedAt || '—')+'</div>';
+    + '　更新：'+esc(f.updatedAt || '—')+'</div>';
   s += '<h2>产品信息</h2><table>'
     + '<tr><th>产品图片</th><td>'+(cover ? '<div class="p-imgs"><img src="'+esc(cover)+'" alt=""></div>' : '—')+'</td></tr>'
     + '<tr><th>产品尺寸</th><td>'+esc(szText || '待补充')+'</td></tr>'
@@ -1507,7 +1501,7 @@ function printSheet(f){
   s += '<h2>装箱方式</h2>' + printText(pk.method) + printImages(pk.images);
   s += printImages(f.otherImages);
   if (f.notes) s += '<h2>备注说明</h2>' + printText(f.notes);
-  s += '<div class="p-sign"><span>操作人签字：____________</span><span>复核人签字：____________</span><span>日期：____________</span></div>';
+  s += '<div class="p-sign"><span>签字：____________</span><span>复核人签字：____________</span><span>日期：____________</span></div>';
   $('print-area').innerHTML = s;
   window.print();
 }
@@ -1656,17 +1650,17 @@ async function saveModel(){
   try {
     const jf = await getContents(TARGET_REPO, jsonPath);
     await putFile(TARGET_REPO, jsonPath, utf8B64(JSON.stringify(form, null, 2)),
-      '更新包装项目：' + activeModel + (form.operator ? '（操作人：' + form.operator + '）' : ''), jf && jf.sha);
+      '更新包装项目：' + activeModel, jf && jf.sha);
     const mf = await getContents(TARGET_REPO, mdPath);
     const md = buildMd(activeModel, form, (existingImages.get(activeModel) || {}).name || '');
     await putFile(TARGET_REPO, mdPath, utf8B64(md), '更新包装项目说明：' + activeModel, mf && mf.sha);
     await patchCatalogMeta(activeModel, {
-      status: form.status, operator: form.operator, updatedAt: form.updatedAt, keywords: buildKeywords(form)
+      status: form.status, updatedAt: form.updatedAt, keywords: buildKeywords(form)
     });
     clearDraft(activeModel);
     $('draft-bar').classList.remove('show');
     $('mask').classList.remove('show');
-    setStatus('已保存 ' + activeModel + (form.operator ? '（操作人：' + form.operator + '）' : '') + '。', 'ok');
+    setStatus('已保存 ' + activeModel + '。', 'ok');
   } finally { btn.disabled = false; }
 }
 
@@ -1742,7 +1736,7 @@ async function exportSheetImage(f){
   ctx.fillStyle = '#111'; ctx.font = 'bold 34px "Microsoft YaHei",sans-serif';
   y = wrapText(ctx, activeModel + ' · 包装作业单', PAD, y + 34, CW, 44) + 8;
   ctx.font = '20px "Microsoft YaHei",sans-serif'; ctx.fillStyle = '#555';
-  y = wrapText(ctx, '状态：' + (f.status === 'done' ? '已完成' : '待补充') + '　操作人：' + (f.operator || '—') + '　更新：' + (f.updatedAt || '—'), PAD, y + 22, CW, 28) + 8;
+  y = wrapText(ctx, '状态：' + (f.status === 'done' ? '已完成' : '待补充') + '　更新：' + (f.updatedAt || '—'), PAD, y + 22, CW, 28) + 8;
   ctx.strokeStyle = '#222'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke(); y += 16;
   heading('产品信息');
@@ -1782,7 +1776,7 @@ async function exportSheetImage(f){
   y += 24; ctx.strokeStyle = '#999'; ctx.setLineDash([6, 4]);
   ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke(); ctx.setLineDash([]);
   ctx.font = '18px "Microsoft YaHei",sans-serif'; ctx.fillStyle = '#555';
-  ctx.fillText('操作人签字：____________　复核人签字：____________　日期：____________', PAD, y + 34);
+  ctx.fillText('签字：____________　复核人签字：____________　日期：____________', PAD, y + 34);
   cv.height = Math.min(6000, Math.ceil(y + 70));
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
   if (!blob) { showToast('生成图片失败。', 'err'); return; }
