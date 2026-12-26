@@ -1,4 +1,4 @@
-const CACHE = 'baozhuang-v3.1';
+const CACHE = 'baozhuang-v3.2';
 const SHELL = ['./', './index.html', './catalog.json', './packing-options.json', './materials.json', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

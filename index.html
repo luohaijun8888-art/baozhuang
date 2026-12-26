@@ -290,7 +290,7 @@
         <button id="mat-add">＋ 新增包材</button>
       </div>
     </div>
-    <div class="sub" id="mat-sub">管理全部包材的图片与名称；可新增、编辑、删除，或从排产仓库同步新增包材。</div>
+    <div class="sub" id="mat-sub">管理全部包材的真实实拍图与名称；可新增、编辑、删除、上传照片，或从排产仓库同步新增包材。</div>
     <div class="toolbar" style="margin-top:12px">
       <input type="text" id="mat-search" placeholder="搜索包材名称…" />
     </div>
@@ -786,7 +786,7 @@ function openMaterialManager(pick){
   matPickMode = !!pick;
   $('mat-sub').textContent = pick
     ? '点「选用」把包材加入当前产品的包材清单（可连续选多个，选完点「完成选用」返回填写规格尺寸与数量）'
-    : '管理全部包材的图片与名称；可新增、编辑、删除，或从排产仓库同步新增包材。';
+    : '管理全部包材的真实实拍图与名称；可新增、编辑、删除、上传照片，或从排产仓库同步新增包材。';
   $('mat-close').textContent = pick ? '完成选用' : '关闭';
   $('mat-search').value = '';
   renderMaterialManager();
@@ -899,112 +899,41 @@ async function syncLibOnly(){
   } catch(e){ setStatus('同步失败：' + e.message, 'err'); }
   $('mat-sync').disabled = false;
 }
-function materialArtKind(name){
+// 真实包材实拍图关键词映射（素材来自网络公开图片，已存入仓库 materials/images/，不再自绘示意图）
+const MATERIAL_PHOTO_MAP = [
+  [/干燥剂|防潮剂/, 'm_029.webp'],
+  [/易碎/, 'm_025.png'],
+  [/防潮标签|防潮标/, 'm_026.jpg'],
+  [/箱唛|条码|标签/, 'm_024.webp'],
+  [/封箱胶带|胶带/, 'm_021.jpg'],
+  [/打包带/, 'm_022.jpg'],
+  [/缠绕膜|拉伸膜|防尘膜/, 'm_023.jpg'],
+  [/保护膜/, 'm_031.jpg'],
+  [/防潮袋|铝箔袋/, 'm_028.png'],
+  [/po袋|pe袋|薄膜|自封袋/i, 'm_032.jpg'],
+  [/木架|木框/, 'm_005.jpg'],
+  [/木箱/, 'm_006.jpg'],
+  [/气泡膜|气泡/, 'm_011.jpg'],
+  [/护边|珍珠槽/, 'm_013.webp'],
+  [/护角/, 'm_012.jpg'],
+  [/蜂窝|隔断|刀卡/, 'm_014.jpg'],
+  [/珍珠棉|epe/i, 'm_009.jpg'],
+  [/泡沫板/, 'm_010.webp'],
+  [/海绵/, 'm_018.webp'],
+  [/泡沫/, 'm_020.png'],
+  [/天地盖|礼盒|定制箱/, 'm_007.jpg'],
+  [/纸箱|纸皮|纸板/, 'm_001.jpg']
+];
+function suggestMaterialPhoto(name){
   const s = String(name || '');
-  if (/干燥剂|防潮剂/.test(s)) return 'desiccant';
-  if (/胶带|封箱/.test(s)) return 'tape';
-  if (/打包带/.test(s)) return 'strap';
-  if (/缠绕膜/.test(s)) return 'wrap';
-  if (/标签|箱唛|条码/.test(s)) return 'label';
-  if (/木架|木箱|木框/.test(s)) return 'wood';
-  if (/气泡膜|气泡/.test(s)) return 'bubble';
-  if (/珍珠棉|EPE|珍珠槽|海绵/i.test(s)) return 'epe';
-  if (/泡沫/.test(s)) return 'foam';
-  if (/护角/.test(s)) return 'corner';
-  if (/蜂窝|隔断/.test(s)) return 'honeycomb';
-  if (/防潮袋|防尘膜|保护膜|自封袋|po袋|pe袋|薄膜/i.test(s)) return 'bag';
-  return 'carton';
-}
-function materialArtSvg(name){
-  const kind = materialArtKind(name);
-  const short = String(name || '').replace(/[（(].*?[）)]/g, '').trim().slice(0, 8) || '包材';
-  let body = '';
-  if (kind === 'carton') {
-    body = '<path d="M70 80 L160 52 L250 80 L160 108 Z" fill="#e7bc8a" stroke="#a9703a" stroke-width="3"/>'
-      + '<path d="M70 80 L70 162 L160 190 L160 108 Z" fill="#d9a066" stroke="#a9703a" stroke-width="3"/>'
-      + '<path d="M250 80 L250 162 L160 190 L160 108 Z" fill="#c58a52" stroke="#a9703a" stroke-width="3"/>'
-      + '<path d="M70 102 L160 130 L250 102" fill="none" stroke="#a9703a" stroke-width="2" stroke-dasharray="5 4"/>'
-      + '<line x1="160" y1="108" x2="160" y2="190" stroke="#a9703a" stroke-width="2.5"/>';
-  } else if (kind === 'wood') {
-    body = '<rect x="66" y="60" width="188" height="122" fill="#e8c9a0" stroke="#9a6633" stroke-width="5"/>'
-      + '<line x1="66" y1="60" x2="254" y2="182" stroke="#9a6633" stroke-width="6"/>'
-      + '<line x1="254" y1="60" x2="66" y2="182" stroke="#9a6633" stroke-width="6"/>'
-      + '<line x1="66" y1="121" x2="254" y2="121" stroke="#9a6633" stroke-width="5"/>';
-  } else if (kind === 'foam') {
-    let dots = '';
-    for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) dots += '<circle cx="' + (88 + x * 32) + '" cy="' + (96 + y * 26) + '" r="5" fill="#dbeafe"/>';
-    body = '<path d="M62 72 L222 72 L258 92 L258 170 L98 170 L62 150 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>'
-      + '<path d="M62 72 L98 92 L258 92 M98 92 L98 170" fill="none" stroke="#94a3b8" stroke-width="2.5"/>' + dots;
-  } else if (kind === 'epe') {
-    let dots = '';
-    for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) dots += '<circle cx="' + (86 + x * 30) + '" cy="' + (86 + y * 28) + '" r="7" fill="#fff" opacity=".9"/>';
-    body = '<rect x="68" y="66" width="148" height="108" rx="16" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="3"/>'
-      + '<ellipse cx="216" cy="120" rx="28" ry="54" fill="#bae6fd" stroke="#7dd3fc" stroke-width="3"/>'
-      + '<ellipse cx="216" cy="120" rx="12" ry="24" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="2"/>' + dots;
-  } else if (kind === 'bubble') {
-    let dots = '';
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) dots += '<circle cx="' + (74 + x * 34) + '" cy="' + (76 + y * 28) + '" r="8" fill="#fff" stroke="#93c5fd" stroke-width="1.5"/>';
-    body = '<rect x="58" y="62" width="204" height="118" rx="8" fill="#dbeafe" opacity=".7" stroke="#60a5fa" stroke-width="2.5"/>' + dots;
-  } else if (kind === 'corner') {
-    body = '<path d="M76 58 L104 58 L104 166 L76 166 Z" fill="#dbeafe" stroke="#60a5fa" stroke-width="3"/>'
-      + '<path d="M76 138 L206 138 L206 166 L76 166 Z" fill="#bfdbfe" stroke="#60a5fa" stroke-width="3"/>'
-      + '<path d="M68 54 L68 174 L210 174" fill="none" stroke="#93c5fd" stroke-width="2" stroke-dasharray="6 4"/>';
-  } else if (kind === 'honeycomb') {
-    body = '<g fill="#fef3c7" stroke="#d97706" stroke-width="2.5">'
-      + '<polygon points="120,66 142,79 142,105 120,118 98,105 98,79"/>'
-      + '<polygon points="164,66 186,79 186,105 164,118 142,105 142,79"/>'
-      + '<polygon points="142,108 164,121 164,147 142,160 120,147 120,121"/>'
-      + '<polygon points="186,108 208,121 208,147 186,160 164,147 164,121"/>'
-      + '</g>';
-  } else if (kind === 'tape') {
-    body = '<circle cx="132" cy="120" r="48" fill="#fde68a" stroke="#d97706" stroke-width="3"/>'
-      + '<circle cx="132" cy="120" r="20" fill="#fff" stroke="#d97706" stroke-width="3"/>'
-      + '<path d="M175 98 L246 98 L246 142 L175 142" fill="#fcd34d" stroke="#d97706" stroke-width="3"/>'
-      + '<line x1="212" y1="98" x2="212" y2="142" stroke="#d97706" stroke-width="2"/>';
-  } else if (kind === 'strap') {
-    body = '<circle cx="126" cy="120" r="44" fill="#bbf7d0" stroke="#15803d" stroke-width="3"/>'
-      + '<circle cx="126" cy="120" r="18" fill="#fff" stroke="#15803d" stroke-width="3"/>'
-      + '<path d="M168 112 L250 112 L250 128 L168 128 Z" fill="#86efac" stroke="#15803d" stroke-width="2.5"/>';
-  } else if (kind === 'wrap') {
-    body = '<circle cx="126" cy="120" r="44" fill="#e0f2fe" stroke="#0284c7" stroke-width="3"/>'
-      + '<circle cx="126" cy="120" r="18" fill="#fff" stroke="#0284c7" stroke-width="3"/>'
-      + '<path d="M166 92 L248 80 L248 160 L166 148 Z" fill="#bae6fd" opacity=".75" stroke="#0284c7" stroke-width="2.5"/>';
-  } else if (kind === 'label') {
-    body = '<rect x="74" y="62" width="172" height="116" rx="10" fill="#fff" stroke="#64748b" stroke-width="3"/>'
-      + '<rect x="74" y="62" width="172" height="28" rx="10" fill="#5b9cf8"/>'
-      + '<g stroke="#334155" stroke-width="3">'
-      + '<line x1="94" y1="108" x2="94" y2="158"/><line x1="104" y1="108" x2="104" y2="158"/>'
-      + '<line x1="114" y1="108" x2="114" y2="158"/><line x1="128" y1="108" x2="128" y2="158"/>'
-      + '<line x1="136" y1="108" x2="136" y2="158"/><line x1="150" y1="108" x2="150" y2="158"/>'
-      + '<line x1="162" y1="108" x2="162" y2="158"/><line x1="174" y1="108" x2="174" y2="158"/>'
-      + '<line x1="188" y1="108" x2="188" y2="158"/><line x1="200" y1="108" x2="200" y2="158"/>'
-      + '<line x1="212" y1="108" x2="212" y2="158"/><line x1="224" y1="108" x2="224" y2="158"/>'
-      + '</g>';
-  } else if (kind === 'bag') {
-    body = '<path d="M96 66 L224 66 L234 176 L86 176 Z" fill="#f1f5f9" stroke="#64748b" stroke-width="3"/>'
-      + '<path d="M96 86 L224 86" stroke="#64748b" stroke-width="2.5" stroke-dasharray="6 4"/>'
-      + '<path d="M110 106 Q160 126 210 106" fill="none" stroke="#94a3b8" stroke-width="2.5"/>';
-  } else if (kind === 'desiccant') {
-    body = '<rect x="100" y="70" width="120" height="108" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>'
-      + '<path d="M100 88 L220 88" stroke="#cbd5e1" stroke-width="3"/>'
-      + '<g fill="#94a3b8"><circle cx="126" cy="116" r="4"/><circle cx="150" cy="128" r="4"/><circle cx="180" cy="112" r="4"/><circle cx="198" cy="138" r="4"/><circle cx="140" cy="150" r="4"/><circle cx="170" cy="152" r="4"/></g>'
-      + '<text x="160" y="110" text-anchor="middle" font-family="Microsoft YaHei,sans-serif" font-size="14" fill="#475569">干燥剂</text>';
-  }
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">'
-    + '<rect width="320" height="240" fill="#f4f6fa"/>'
-    + '<rect x="12" y="12" width="296" height="216" rx="16" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>'
-    + body
-    + '<text x="160" y="210" text-anchor="middle" font-family="Microsoft YaHei,PingFang SC,sans-serif" font-size="16" font-weight="600" fill="#334155">' + esc(short) + '</text>'
-    + '</svg>';
+  for (const [re, file] of MATERIAL_PHOTO_MAP) if (re.test(s)) return rawUrl(TARGET_REPO, MAT_IMG_DIR + file);
+  return '';
 }
 async function ensureMaterialImage(m){
   if (!m || m.imageUrl) return false;
-  const svg = materialArtSvg(m.name);
-  const path = MAT_IMG_DIR + m.id + '.svg';
-  const old = await getContents(TARGET_REPO, path);
-  await putFile(TARGET_REPO, path, utf8B64(svg), '自动生成包材图片：' + m.name, old && old.sha);
-  m.imageUrl = rawUrl(TARGET_REPO, path) + '?t=' + Date.now();
-  localPreview.set(m.imageUrl, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+  const url = suggestMaterialPhoto(m.name);
+  if (!url) return false;
+  m.imageUrl = url;
   return true;
 }
 async function autoFillMaterialImages(){
@@ -1015,14 +944,14 @@ async function autoFillMaterialImages(){
   let ok = 0, fail = 0;
   for (let i = 0; i < todo.length; i++) {
     const m = todo[i];
-    setStatus('正在生成包材图片 ' + (i+1) + '/' + todo.length + '：' + m.name + ' …');
-    try { if (await ensureMaterialImage(m)) ok++; } catch(e){ fail++; }
+    setStatus('正在匹配真实包材图片 ' + (i+1) + '/' + todo.length + '：' + m.name + ' …');
+    try { if (await ensureMaterialImage(m)) ok++; else fail++; } catch(e){ fail++; }
   }
-  try { await saveMaterials('自动配图：生成 ' + ok + ' 张包材图片'); } catch(e){}
+  try { await saveMaterials('自动配图：匹配 ' + ok + ' 张真实包材实拍图'); } catch(e){}
   renderMaterialManager();
   $('mat-auto').disabled = false;
-  setStatus('自动配图完成：成功 ' + ok + ' 张' + (fail ? '，失败 ' + fail + ' 张' : '') + '。', fail ? 'err' : 'ok');
-  showToast('已自动生成 ' + ok + ' 张包材图片。', fail ? 'err' : 'ok');
+  setStatus('自动配图完成：匹配 ' + ok + ' 张真实图片' + (fail ? '，' + fail + ' 项未匹配到（可手动上传）' : '') + '。', fail ? 'err' : 'ok');
+  showToast('已匹配 ' + ok + ' 张真实包材图片。', fail ? 'err' : 'ok');
 }
 
 function buildKeywords(f){
