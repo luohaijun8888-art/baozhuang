@@ -1,0 +1,15 @@
+{
+  "name": "baozhuang · 包装项目",
+  "short_name": "包装项目",
+  "description": "产品包装资料与装箱作业单管理",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0f1218",
+  "background_color": "#0f1218",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
