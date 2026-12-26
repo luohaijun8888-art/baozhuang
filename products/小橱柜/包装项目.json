@@ -1,0 +1,116 @@
+{
+  "status": "draft",
+  "updatedAt": "2026/12/26 22:25:22",
+  "netWeight": "",
+  "grossWeight": "",
+  "material": {
+    "carton": "",
+    "buffer": "",
+    "tape": "",
+    "desc": "",
+    "images": [],
+    "selected": {}
+  },
+  "materials": [
+    {
+      "name": "木箱",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_006.jpg",
+      "specs": [
+        {
+          "spec": "35*80*90",
+          "qty": "2"
+        }
+      ]
+    },
+    {
+      "name": "气泡膜",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_011.jpg",
+      "specs": [
+        {
+          "spec": "35*80*90",
+          "qty": "2"
+        }
+      ]
+    },
+    {
+      "name": "五层瓦楞纸箱",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_001.jpg",
+      "specs": [
+        {
+          "spec": "35*80*90",
+          "qty": "12"
+        }
+      ]
+    },
+    {
+      "name": "封箱胶带",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_021.jpg",
+      "specs": [
+        {
+          "spec": "35*80*90",
+          "qty": "12"
+        }
+      ]
+    },
+    {
+      "name": "泡沫",
+      "imageUrl": "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/materials/images/m_020.png",
+      "specs": [
+        {
+          "spec": "35*80*90",
+          "qty": "2"
+        },
+        {
+          "spec": "546*85*99",
+          "qty": "1"
+        }
+      ]
+    }
+  ],
+  "packing": {
+    "perBox": "",
+    "method": "",
+    "images": []
+  },
+  "steps": [
+    {
+      "text": "556",
+      "images": [],
+      "materials": [
+        {
+          "mi": 0,
+          "si": 0,
+          "qty": ""
+        },
+        {
+          "mi": 1,
+          "si": 0,
+          "qty": "2"
+        },
+        {
+          "mi": 2,
+          "si": 0,
+          "qty": "12"
+        }
+      ]
+    },
+    {
+      "text": "16515",
+      "images": [],
+      "materials": [
+        {
+          "mi": 4,
+          "si": 0,
+          "qty": "2"
+        }
+      ]
+    },
+    {
+      "text": "",
+      "images": [],
+      "materials": []
+    }
+  ],
+  "notes": "",
+  "otherImages": []
+}
