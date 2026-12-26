@@ -12,101 +12,73 @@
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Microsoft YaHei","PingFang SC",sans-serif}
-  .wrap{max-width:1180px;margin:0 auto;padding:22px 18px 60px}
-  header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between;margin-bottom:18px}
+  .wrap{max-width:1180px;margin:0 auto;padding:26px 18px 60px}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;margin-bottom:22px}
   h1{margin:0;font-size:22px;letter-spacing:.5px}
-  h1 small{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px}
-  .sub{color:var(--muted);font-size:12px;margin-top:2px}
-  .bar{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:18px}
-  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  input[type=password],input[type=text],textarea{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 12px;outline:none;font:inherit}
-  input:focus,textarea:focus{border-color:var(--accent)}
-  input[type=password]{flex:1;min-width:220px}
-  button{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
+  h1 small{font-size:12px;color:var(--muted);font-weight:400;margin-left:10px}
+  button{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:9px 18px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
   button:hover{filter:brightness(1.08)}
   button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  label.remember{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:5px;cursor:pointer}
-  .mode{font-size:11px;padding:4px 10px;border-radius:20px;background:rgba(152,163,184,.14);color:var(--muted)}
-  .mode.on{background:rgba(55,201,139,.15);color:var(--ok)}
-  .status{margin-top:10px;font-size:12px;color:var(--muted);min-height:20px}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+  input[type=password],input[type=text],textarea{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 13px;outline:none;font:inherit}
+  input:focus,textarea:focus{border-color:var(--accent)}
+  .toolbar input[type=text]{flex:1;min-width:200px}
+  .status{font-size:12px;color:var(--muted);min-height:18px;margin-bottom:14px}
   .status.ok{color:var(--ok)} .status.err{color:var(--warn)}
-  .stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
-  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:120px}
-  .stat b{display:block;font-size:20px;line-height:1.2}
-  .stat span{font-size:12px;color:var(--muted)}
-  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
-  .toolbar input[type=text]{flex:1;min-width:190px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:14px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s}
   .card:hover{transform:translateY(-2px);border-color:var(--accent)}
-  .card .img{height:145px;background:var(--panel2);display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .card .img{height:150px;background:var(--panel2);display:flex;align-items:center;justify-content:center;overflow:hidden}
   .card .img img{width:100%;height:100%;object-fit:cover}
   .card .img .ph{color:var(--muted);font-size:12px}
   .card .meta{padding:10px 12px}
   .card .name{font-weight:600;word-break:break-all}
-  .badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;margin-top:6px}
-  .badge.has{background:rgba(55,201,139,.15);color:var(--ok)}
-  .badge.new{background:rgba(240,179,74,.15);color:var(--warn)}
   .mask{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
   .mask.show{display:flex}
-  .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(760px,100%);max-height:90vh;overflow:auto;padding:20px}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(760px,100%);max-height:90vh;overflow:auto;padding:22px}
+  .modal.small{width:min(440px,100%)}
   .modal h2{margin:0 0 6px;font-size:18px}
+  .sub{color:var(--muted);font-size:12px;margin-top:2px}
   .modal .preview{display:flex;gap:16px;flex-wrap:wrap;margin:14px 0}
   .modal .preview img{max-width:260px;max-height:220px;border-radius:10px;object-fit:contain;background:var(--panel2)}
   textarea{width:100%;min-height:320px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.7}
   textarea[readonly]{opacity:.85}
-  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
-  details{margin-top:10px;color:var(--muted);font-size:12px}
-  summary{cursor:pointer}
-  code{background:var(--panel2);padding:2px 5px;border-radius:5px;color:var(--text)}
+  .token-input{width:100%;margin-top:14px}
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  label.remember{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:6px;margin-top:10px;cursor:pointer}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div>
-      <h1>baozhuang <small>包装项目</small></h1>
-      <div class="sub">自动读取排产备份仓库新增产品型号与图片 · 包装内容独立管理 · 只新增不覆盖</div>
-    </div>
-    <div class="sub"><span class="mode" id="mode">公开浏览</span> &nbsp; 仓库：<code>luohaijun8888-art/baozhuang</code></div>
+    <h1>baozhuang <small id="count">已同步产品</small></h1>
+    <button id="btn-sync">同步新增型号</button>
   </header>
-
-  <div class="bar">
-    <div class="row">
-      <input type="password" id="token" placeholder="GitHub 令牌（只读浏览可不填；同步/编辑时填一次，只存本设备浏览器）" autocomplete="off" />
-      <label class="remember"><input type="checkbox" id="remember" checked />记住本机</label>
-      <button id="btn-read">读取排产备份</button>
-      <button class="ghost" id="btn-sync">同步新增型号</button>
-    </div>
-    <div class="status" id="status">正在加载已建档产品…</div>
-    <details>
-      <summary>数据来源与规则</summary>
-      <div style="margin-top:8px">
-        浏览：直接读取公开仓库 <code>baozhuang</code>，免登录即可查看所有已建档产品与包装项目。<br/>
-        型号列表：<code>luohaijun8888-art/paichan</code> 的 <code>products/products.json</code>（需令牌，私有仓库）<br/>
-        图片来源：baozhuang 已存图片 → 排产备份仓库产品文件夹 → 公开图库 <code>artisan-gallery/images/products/</code><br/>
-        写入规则：仅在 <code>baozhuang/products/&lt;型号&gt;/</code> 不存在时新建 <code>images/</code> 与 <code>包装项目.md</code>；<b>已建档的包装项目永不覆盖</b>。<br/>
-        令牌只保存在当前设备浏览器，不写进网页、仓库或任何公开文档。
-      </div>
-    </details>
-  </div>
-
-  <div class="stats">
-    <div class="stat"><b id="st-backup">-</b><span>排产备份型号</span></div>
-    <div class="stat"><b id="st-existing">-</b><span>baozhuang 已建档</span></div>
-    <div class="stat"><b id="st-new">-</b><span>待同步新增</span></div>
-  </div>
 
   <div class="toolbar">
     <input type="text" id="search" placeholder="搜索型号…" />
-    <button class="ghost" id="btn-all">全部</button>
-    <button class="ghost" id="btn-onlynew">只看待同步</button>
   </div>
 
+  <div class="status" id="status"></div>
   <div class="grid" id="grid"></div>
 </div>
 
+<!-- 令牌弹窗：平时不出现，需要同步或编辑时才弹出 -->
+<div class="mask" id="token-mask">
+  <div class="modal small">
+    <h2>填写 GitHub 令牌</h2>
+    <div class="sub">用于读取排产备份仓库并写入 baozhuang。令牌只存本设备浏览器，不写进网页或仓库。</div>
+    <input type="password" class="token-input" id="token" placeholder="粘贴 GitHub 令牌" autocomplete="off" />
+    <label class="remember"><input type="checkbox" id="remember" checked />记住本机，下次不用再填</label>
+    <div class="actions">
+      <button class="ghost" id="tk-cancel">取消</button>
+      <button id="tk-ok">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 包装项目弹窗 -->
 <div class="mask" id="mask">
   <div class="modal">
     <h2 id="m-title"></h2>
@@ -115,7 +87,7 @@
     <textarea id="m-editor" placeholder="包装项目内容（产品尺寸 / 包材 / 装箱步骤）"></textarea>
     <div class="actions">
       <button class="ghost" id="m-close">关闭</button>
-      <button id="m-save">保存到 baozhuang</button>
+      <button id="m-save">保存</button>
     </div>
   </div>
 </div>
@@ -129,28 +101,18 @@ const TARGET_REPO = 'luohaijun8888-art/baozhuang';
 const TOKEN_KEY = 'baozhuang_github_token_v1';
 
 let token = '';
-let backupProducts = [];
-let publicModels = [];
-let existingModels = new Set();
-let existingImages = new Map(); // model -> {name, url}
-let onlyNew = false;
+let models = [];
+let existingImages = new Map();
 let activeModel = null;
 let activeSha = null;
-let backupLoaded = false;
+let pendingAction = null;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeName = s => String(s || '').trim().replace(/[\\/:*?"<>|]+/g, '_').trim().replace(/^\.+|\.+$/g, '') || '未命名型号';
 const rawUrl = (repo, path) => RAW + repo + '/main/' + path.split('/').map(encodeURIComponent).join('/');
 
-function setStatus(msg, cls){
-  const el = $('status'); el.textContent = msg; el.className = 'status ' + (cls || '');
-}
-function setMode(){
-  const el = $('mode');
-  el.textContent = token ? '已连接（可同步/编辑）' : '公开浏览';
-  el.className = 'mode' + (token ? ' on' : '');
-}
+function setStatus(msg, cls){ const el = $('status'); el.textContent = msg; el.className = 'status ' + (cls || ''); }
 function b64Utf8(s){
   const bin = atob(s.replace(/\s/g,''));
   const arr = new Uint8Array(bin.length);
@@ -200,95 +162,55 @@ async function putFile(repo, path, contentB64, message, sha){
   return res.json();
 }
 
-// 一次请求读取公开仓库完整文件树，免登录、不触发限流
-async function loadPublic(){
+// 一次请求拿到已同步产品清单（公开仓库，免登录）
+async function loadModels(){
   const tree = await ghJson(API + '/repos/' + TARGET_REPO + '/git/trees/main?recursive=1');
   const byModel = new Map();
-  existingModels = new Set();
   existingImages = new Map();
   for (const it of (tree && tree.tree) || []) {
     if (it.type !== 'blob') continue;
     const m = /^products\/([^/]+)\/(.*)$/.exec(it.path);
     if (!m) continue;
     const model = m[1], rest = m[2];
-    existingModels.add(model);
-    let rec = byModel.get(model) || { name: model, imageUrl: '', hasDoc: false };
-    if (rest === '包装项目.md') rec.hasDoc = true;
-    else if (rest.startsWith('images/') && /\.(jpe?g|png|webp|gif)$/i.test(rest)) {
+    let rec = byModel.get(model) || { name: model, imageUrl: '' };
+    if (rest.startsWith('images/') && /\.(jpe?g|png|webp|gif)$/i.test(rest)) {
       const url = rawUrl(TARGET_REPO, it.path);
       if (!rec.imageUrl) rec.imageUrl = url;
       if (!existingImages.has(model)) existingImages.set(model, { name: rest.slice(7), url });
     }
     byModel.set(model, rec);
   }
-  publicModels = Array.from(byModel.values()).sort((a,b) => a.name.localeCompare(b.name, 'zh'));
+  models = Array.from(byModel.values()).sort((a,b) => a.name.localeCompare(b.name, 'zh'));
+  $('count').textContent = '已同步 ' + models.length + ' 个产品';
+  render();
 }
 
-async function readBackup(){
-  setStatus('正在读取排产备份仓库的产品数据…');
-  let data = null;
-  const pj = await getContents(BACKUP_REPO, 'products/products.json');
-  if (pj && pj.content) {
-    try { data = JSON.parse(b64Utf8(pj.content)); } catch(e){}
-  }
-  let list = (data && Array.isArray(data.products)) ? data.products : [];
-  if (list.length === 0) {
-    const dir = await getContents(BACKUP_REPO, 'products');
-    if (Array.isArray(dir)) {
-      for (const item of dir) if (item.type === 'dir') list.push({ name: item.name, code: item.name, image_url: '' });
-    }
-  }
-  backupProducts = list.filter(p => p && !p.deleted_at)
-    .map(p => ({ name: safeName(p.name || p.code), code: safeName(p.code || p.name), image_url: p.image_url || '', id: p.id }))
-    .filter(p => p.name);
-  const dedup = new Map();
-  backupProducts.forEach(p => dedup.set(p.name, p));
-  backupProducts = Array.from(dedup.values()).sort((a,b) => a.name.localeCompare(b.name, 'zh'));
-  await loadPublic();
-  backupLoaded = true;
-  const newCount = backupProducts.filter(p => !existingModels.has(p.name)).length;
-  updateStats(); render();
-  setStatus('读取完成：排产备份 ' + backupProducts.length + ' 个型号，baozhuang 已建档 ' + existingModels.size + ' 个，待同步 ' + newCount + ' 个。', 'ok');
-}
-
-function updateStats(){
-  const newCount = backupProducts.filter(p => !existingModels.has(p.name)).length;
-  $('st-backup').textContent = backupProducts.length || '-';
-  $('st-existing').textContent = existingModels.size;
-  $('st-new').textContent = backupProducts.length ? newCount : '-';
-}
 function render(){
   const q = ($('search').value || '').trim().toLowerCase();
-  let list;
-  if (backupLoaded) list = backupProducts.slice();
-  else list = publicModels.map(m => ({ name: m.name, code: m.name, image_url: '', resolvedImage: m.imageUrl }));
-  list = list.filter(p => {
-    if (onlyNew && existingModels.has(p.name)) return false;
-    if (q && !p.name.toLowerCase().includes(q) && !p.code.toLowerCase().includes(q)) return false;
-    return true;
-  });
+  const list = models.filter(m => !q || m.name.toLowerCase().includes(q));
   const grid = $('grid');
   if (!list.length) { grid.innerHTML = '<div style="color:var(--muted);padding:20px">暂无匹配产品。</div>'; return; }
-  grid.innerHTML = list.map(p => {
-    const has = existingModels.has(p.name);
-    const img = (p.resolvedImage || (existingImages.get(p.name) || {}).url || (publicModels.find(m => m.name === p.name) || {}).imageUrl)
-      ? '<img src="'+esc(p.resolvedImage || (existingImages.get(p.name) || {}).url || publicModels.find(m => m.name === p.name).imageUrl)+'" loading="lazy" alt="">'
-      : '<span class="ph">暂无图片</span>';
-    return '<div class="card" data-model="'+esc(p.name)+'"><div class="img">'+img+'</div><div class="meta">'
-      + '<div class="name">'+esc(p.name)+'</div>'
-      + '<span class="badge '+(has?'has':'new')+'">'+(has?'已建档':(backupLoaded?'待同步':'未建档'))+'</span>'
-      + '</div></div>';
-  }).join('');
+  grid.innerHTML = list.map(m =>
+    '<div class="card" data-model="'+esc(m.name)+'"><div class="img">'
+    + (m.imageUrl ? '<img src="'+esc(m.imageUrl)+'" loading="lazy" alt="">' : '<span class="ph">暂无图片</span>')
+    + '</div><div class="meta"><div class="name">'+esc(m.name)+'</div></div></div>'
+  ).join('');
   grid.querySelectorAll('.card').forEach(c => c.onclick = () => openModel(c.dataset.model));
 }
 
-async function resolveImage(p){
+function template(name, imgName){
+  return '# ' + name + ' · 包装项目\n\n'
+    + '## 产品图片\n\n' + (imgName ? '![](images/' + imgName + ')\n' : '（暂无图片）\n') + '\n'
+    + '## 产品尺寸\n\n- 长（mm）：待补充\n- 宽（mm）：待补充\n- 高（mm）：待补充\n\n'
+    + '## 包材\n\n- 外箱：待补充\n- 缓冲材料：待补充\n- 胶带/标签：待补充\n\n'
+    + '## 装箱步骤\n\n1. 待补充\n';
+}
+
+async function resolveImage(p, knownModels){
   if (p.resolvedImage) return p.resolvedImage;
-  // 1) baozhuang 里已存的产品图片（不重复上传）
   const inTarget = existingImages.get(p.name);
-  if (inTarget) { p.resolvedImage = inTarget.url; p.imageFile = null; p.alreadyUploaded = inTarget.name; return inTarget.url; }
+  if (inTarget) { p.resolvedImage = inTarget.url; p.alreadyUploaded = inTarget.name; return inTarget.url; }
   const base = (p.image_url || '').split('/').pop();
-  // 2) 备份仓库里若已有按型号存放的图片文件夹
   for (const folder of ['uploads/products/' + p.name + '/缩略图', 'products/' + p.name + '/images', 'products/' + p.name + '/缩略图']) {
     const dir = await getContents(BACKUP_REPO, folder);
     if (Array.isArray(dir)) {
@@ -296,127 +218,112 @@ async function resolveImage(p){
       if (img && img.download_url) { p.resolvedImage = img.download_url; p.imageFile = { name: img.name, url: img.download_url }; return p.resolvedImage; }
     }
   }
-  // 3) 公开图库里的同名图片
   if (base) {
     const url = rawUrl(GALLERY_REPO, 'images/products/' + base);
-    try {
-      const r = await fetch(url, { method:'HEAD' });
-      if (r.ok) { p.resolvedImage = url; p.imageFile = { name: base, url }; return url; }
-    } catch(e){}
+    try { const r = await fetch(url, { method:'HEAD' }); if (r.ok) { p.resolvedImage = url; p.imageFile = { name: base, url }; return url; } } catch(e){}
   }
   return '';
 }
 
-function template(p, imgName){
-  return '# ' + p.name + ' · 包装项目\n\n'
-    + '> 由网页自动创建；本文件内容由 baozhuang 独立管理，后续同步不会覆盖。\n\n'
-    + '## 产品图片\n\n' + (imgName ? '![](images/' + imgName + ')\n' : '（暂无图片）\n') + '\n'
-    + '## 产品尺寸\n\n- 长（mm）：待补充\n- 宽（mm）：待补充\n- 高（mm）：待补充\n\n'
-    + '## 包材\n\n- 外箱：待补充\n- 缓冲材料：待补充\n- 胶带/标签：待补充\n\n'
-    + '## 装箱步骤\n\n1. 待补充\n';
-}
-
 async function syncNew(){
-  if (!token) { setStatus('请先填写 GitHub 令牌再同步。', 'err'); $('token').focus(); return; }
-  const news = backupProducts.filter(p => !existingModels.has(p.name));
-  if (!news.length) { setStatus('没有新增型号，baozhuang 已是最新。', 'ok'); return; }
-  let ok = 0, imgCount = 0;
-  for (const p of news) {
-    const prefix = 'products/' + p.name + '/';
-    let imgName = '';
-    try {
-      await resolveImage(p);
-      if (p.alreadyUploaded) imgName = p.alreadyUploaded;
-      else if (p.imageFile && p.imageFile.url) {
-        const resp = await fetch(p.imageFile.url);
-        if (resp.ok) {
-          const buf = await resp.arrayBuffer();
-          await putFile(TARGET_REPO, prefix + 'images/' + p.imageFile.name, bufB64(buf), '新增产品图片：' + p.name);
-          imgName = p.imageFile.name; imgCount++;
+  if (!token) { askToken(syncNew); return; }
+  $('btn-sync').disabled = true;
+  setStatus('正在读取排产备份…');
+  try {
+    const pj = await getContents(BACKUP_REPO, 'products/products.json');
+    let list = [];
+    if (pj && pj.content) {
+      try { const data = JSON.parse(b64Utf8(pj.content)); list = Array.isArray(data.products) ? data.products : []; } catch(e){}
+    }
+    if (!list.length) {
+      const dir = await getContents(BACKUP_REPO, 'products');
+      if (Array.isArray(dir)) for (const it of dir) if (it.type === 'dir') list.push({ name: it.name, code: it.name, image_url: '' });
+    }
+    const dedup = new Map();
+    list.filter(p => p && !p.deleted_at).forEach(p => {
+      const name = safeName(p.name || p.code);
+      if (name) dedup.set(name, { name, code: safeName(p.code || p.name), image_url: p.image_url || '' });
+    });
+    const news = Array.from(dedup.values()).filter(p => !models.some(m => m.name === p.name)).sort((a,b) => a.name.localeCompare(b.name, 'zh'));
+    if (!news.length) { setStatus('已是最新，没有新增型号。', 'ok'); return; }
+    let ok = 0, imgCount = 0;
+    for (const p of news) {
+      const prefix = 'products/' + p.name + '/';
+      let imgName = '';
+      try {
+        await resolveImage(p);
+        if (p.alreadyUploaded) imgName = p.alreadyUploaded;
+        else if (p.imageFile && p.imageFile.url) {
+          const resp = await fetch(p.imageFile.url);
+          if (resp.ok) {
+            await putFile(TARGET_REPO, prefix + 'images/' + p.imageFile.name, bufB64(await resp.arrayBuffer()), '新增产品图片：' + p.name);
+            imgName = p.imageFile.name; imgCount++;
+          }
         }
-      }
-    } catch(e) { imgName = ''; }
-    await putFile(TARGET_REPO, prefix + '包装项目.md', utf8B64(template(p, imgName)), '新建包装项目：' + p.name);
-    existingModels.add(p.name);
-    if (imgName) existingImages.set(p.name, { name: imgName, url: rawUrl(TARGET_REPO, prefix + 'images/' + imgName) });
-    ok++;
-    setStatus('正在同步 ' + ok + '/' + news.length + '：' + p.name + ' …');
-  }
-  if (!(await getContents(TARGET_REPO, 'README.md'))) {
-    const readme = '# baozhuang · 包装项目\n\n一型号一文件夹：`products/<型号>/images/` 存图片，`包装项目.md` 独立记录产品尺寸、包材、装箱步骤。\n\n网页自动读取排产备份仓库的新增型号，只新增不覆盖。\n';
-    await putFile(TARGET_REPO, 'README.md', utf8B64(readme), '初始化说明');
-  }
-  updateStats(); render();
-  setStatus('同步完成：新增 ' + ok + ' 个型号、上传 ' + imgCount + ' 张图片；已有包装项目未改动。', 'ok');
+      } catch(e) { imgName = ''; }
+      await putFile(TARGET_REPO, prefix + '包装项目.md', utf8B64(template(p.name, imgName)), '新建包装项目：' + p.name);
+      ok++;
+      setStatus('正在同步 ' + ok + '/' + news.length + '：' + p.name + ' …');
+    }
+    await loadModels();
+    setStatus('同步完成：新增 ' + ok + ' 个型号、' + imgCount + ' 张图片；已有包装项目未改动。', 'ok');
+  } catch(e) { setStatus('同步失败：' + e.message, 'err'); }
+  $('btn-sync').disabled = false;
 }
 
 async function openModel(model){
   activeModel = model; activeSha = null;
-  const p = backupProducts.find(x => x.name === model);
   $('m-title').textContent = model + ' · 包装项目';
   const editable = !!token;
-  $('m-sub').textContent = (existingModels.has(model) ? '已建档' : '尚未建档') + (editable ? '（可编辑保存）' : '（公开只读，填令牌后可编辑）');
+  $('m-sub').textContent = editable ? '可编辑保存' : '公开只读，填令牌后可编辑';
   const file = await getContents(TARGET_REPO, 'products/' + model + '/包装项目.md');
   let md;
   if (file && file.content) { md = b64Utf8(file.content); activeSha = file.sha; }
-  else md = template(p || { name: model, image_url: '' }, (existingImages.get(model) || {}).name || '');
+  else md = template(model, (existingImages.get(model) || {}).name || '');
   $('m-editor').value = md;
   $('m-editor').readOnly = !editable;
   $('m-save').style.display = editable ? '' : 'none';
-  const img = p ? await resolveImage(p) : ((existingImages.get(model) || {}).url || '');
-  $('m-preview').innerHTML = img ? '<img src="'+esc(img)+'" alt="">' : '<div class="sub">暂无图片</div>';
+  $('m-preview').innerHTML = (existingImages.get(model) || {}).url ? '<img src="'+esc(existingImages.get(model).url)+'" alt="">' : '<div class="sub">暂无图片</div>';
   $('mask').classList.add('show');
 }
 
 async function saveModel(){
-  if (!token) { setStatus('请先填写 GitHub 令牌再保存。', 'err'); return; }
+  if (!token) { askToken(saveModel); return; }
   const path = 'products/' + activeModel + '/包装项目.md';
   await putFile(TARGET_REPO, path, utf8B64($('m-editor').value), '更新包装项目：' + activeModel, activeSha);
-  existingModels.add(activeModel);
-  updateStats(); render();
   $('mask').classList.remove('show');
   setStatus('已保存 ' + activeModel + ' 的包装项目。', 'ok');
 }
 
-function loadToken(){
-  try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch(e){}
+function askToken(after){
+  pendingAction = after || null;
   $('token').value = token;
-  $('remember').checked = !!token;
-  setMode();
+  $('token-mask').classList.add('show');
+  $('token').focus();
 }
-function rememberToken(t){
-  token = t.trim();
-  try { if ($('remember').checked && token) localStorage.setItem(TOKEN_KEY, token); else localStorage.removeItem(TOKEN_KEY); } catch(e){}
-  setMode();
-}
+function closeToken(){ $('token-mask').classList.remove('show'); pendingAction = null; }
 
-$('btn-read').onclick = async () => {
-  rememberToken($('token').value);
-  $('btn-read').disabled = true;
-  try { await readBackup(); } catch(e){ setStatus('读取失败：' + e.message + '（检查令牌权限）', 'err'); }
-  $('btn-read').disabled = false;
-};
-$('btn-sync').onclick = async () => {
-  rememberToken($('token').value);
-  $('btn-sync').disabled = true;
-  try { await syncNew(); } catch(e){ setStatus('同步中断：' + e.message, 'err'); await loadPublic().catch(()=>{}); updateStats(); render(); }
-  $('btn-sync').disabled = false;
-};
+try { token = localStorage.getItem(TOKEN_KEY) || ''; $('remember').checked = !!token; } catch(e){}
+
+$('btn-sync').onclick = syncNew;
 $('search').oninput = render;
-$('btn-all').onclick = () => { onlyNew = false; render(); };
-$('btn-onlynew').onclick = () => { onlyNew = true; render(); };
 $('m-close').onclick = () => $('mask').classList.remove('show');
 $('m-save').onclick = async () => { try { await saveModel(); } catch(e){ setStatus('保存失败：' + e.message, 'err'); } };
 $('mask').onclick = e => { if (e.target === $('mask')) $('mask').classList.remove('show'); };
+$('tk-cancel').onclick = closeToken;
+$('token-mask').onclick = e => { if (e.target === $('token-mask')) closeToken(); };
+$('tk-ok').onclick = () => {
+  const t = $('token').value.trim();
+  if (!t) { $('token').focus(); return; }
+  token = t;
+  try { if ($('remember').checked) localStorage.setItem(TOKEN_KEY, token); else localStorage.removeItem(TOKEN_KEY); } catch(e){}
+  closeToken();
+  if (pendingAction) { const fn = pendingAction; pendingAction = null; fn(); }
+};
 
-loadToken();
 (async () => {
-  try {
-    await loadPublic();
-    updateStats(); render();
-    setStatus('已加载 baozhuang 已建档 ' + existingModels.size + ' 个型号（免登录浏览）。点「读取排产备份」可比对新增型号。', 'ok');
-    if (token) await readBackup().catch(e => setStatus('自动读取失败：' + e.message, 'err'));
-  } catch(e) { setStatus('加载失败：' + e.message, 'err'); }
+  try { await loadModels(); setStatus(''); }
+  catch(e) { setStatus('加载失败：' + e.message, 'err'); }
 })();
 </script>
 </body>
