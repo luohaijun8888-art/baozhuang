@@ -174,6 +174,7 @@
     #print-area th{width:110px;background:#f4f4f4;font-weight:600}
     #print-area .p-imgs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
     #print-area .p-imgs img{max-width:170px;max-height:130px;object-fit:contain;border:1px solid #ddd}
+    #print-area .p-mthumb{width:46px;height:46px;object-fit:cover;border:1px solid #ddd;border-radius:4px;vertical-align:middle;margin-right:6px}
     #print-area .p-step{border:1px solid #bbb;border-radius:6px;padding:7px 10px;margin-bottom:6px;page-break-inside:avoid}
     #print-area .p-step b{display:block;margin-bottom:4px}
     #print-area .p-text{white-space:pre-wrap}
@@ -661,10 +662,13 @@ function activeUsages(form, st, stepIdx){
   return (st.materials || []).map(normalizeUsage)
     .filter(u => (rem[specKey(u.mi, u.si)] || 0) > 0);
 }
+function materialSpecLine(m){
+  return (m.specs || []).filter(x => x.spec || x.qty)
+    .map(x => [x.spec, x.qty ? '数量' + x.qty : ''].filter(Boolean).join(' ')).join('；');
+}
 function materialLine(m){
-  const rows = (m.specs || []).filter(x => x.spec || x.qty)
-    .map(x => [x.spec, x.qty ? '数量' + x.qty : ''].filter(Boolean).join(' '));
-  return m.name + (rows.length ? '：' + rows.join('；') : '');
+  const rows = materialSpecLine(m);
+  return m.name + (rows ? '：' + rows : '');
 }
 function formatSize(sz){
   sz = sz || {};
@@ -773,7 +777,12 @@ async function ghJson(url, opts){
   return res.json();
 }
 async function getContents(repo, path){
-  return ghJson(API + '/repos/' + repo + '/contents/' + encPath(path) + '?ref=main');
+  return ghJson(API + '/repos/' + repo + '/contents/' + encPath(path) + '?ref=main&t=' + Date.now());
+}
+async function getProductJson(model){
+  const f = await getContents(TARGET_REPO, 'products/' + model + '/包装项目.json');
+  if (!f || !f.content) return null;
+  try { return JSON.parse(b64Utf8(f.content)); } catch(e){ return null; }
 }
 async function getRawJson(repo, path){
   const u = rawUrl(repo, path) + '?t=' + Date.now();
@@ -1643,7 +1652,7 @@ function printImages(arr){
   return '<div class="p-imgs">' + arr.map(u => '<img src="'+esc(localPreview.get(u) || u)+'" alt="">').join('') + '</div>';
 }
 function printText(v){ return v ? '<div class="p-text">'+esc(v)+'</div>' : '<span style="color:#999">—</span>'; }
-function printSheet(f){
+async function printSheet(f){
   f = migrateForm(f);
   const mt = f.material || {}, pk = f.packing || {}, sel = mt.selected || {};
   const szText = formatSize(modelSize.get(activeModel)) || formatSize(f.size);
@@ -1653,13 +1662,18 @@ function printSheet(f){
     + '<div class="p-meta">状态：'+(f.status === 'done' ? '已完成' : '待补充')
     + '　更新：'+esc(f.updatedAt || '—')+'</div>';
   s += '<h2>产品信息</h2><table>'
-    + '<tr><th>产品图片</th><td>'+(cover ? '<div class="p-imgs"><img src="'+esc(cover)+'" alt=""></div>' : '—')+'</td></tr>'
+    + '<tr><th>产品图片</th><td>'+(cover ? '<div class="p-imgs"><img src="'+esc(localPreview.get(cover) || cover)+'" alt=""></div>' : '—')+'</td></tr>'
     + '<tr><th>产品尺寸</th><td>'+esc(szText || '待补充')+'</td></tr>'
     + '<tr><th>净重 / 毛重</th><td>'+esc([f.netWeight ? '净重 '+f.netWeight+' kg' : '', f.grossWeight ? '毛重 '+f.grossWeight+' kg' : ''].filter(Boolean).join('　') || '待补充')+'</td></tr>'
     + '<tr><th>每箱 / 每托</th><td>'+esc(pk.perBox || '待补充')+'</td></tr></table>';
   s += '<h2>包材清单</h2>';
   if ((f.materials || []).length) {
-    s += '<table>' + f.materials.map(m => '<tr><th>'+esc(m.name)+'</th><td>'+printText([m.spec, m.qty ? '数量'+m.qty : ''].filter(Boolean).join(' '))+'</td></tr>').join('') + '</table>';
+    s += '<table>' + f.materials.map(m => {
+      const img = localPreview.get(m.imageUrl) || m.imageUrl;
+      return '<tr><th>'
+        + (img ? '<img class="p-mthumb" src="'+esc(img)+'" alt="">' : '')
+        + esc(m.name) + '</th><td>' + printText(materialSpecLine(m)) + '</td></tr>';
+    }).join('') + '</table>';
   } else {
     s += '<table>';
     const groups = Object.keys(sel).filter(g => (sel[g] || []).length);
@@ -1691,14 +1705,28 @@ function printSheet(f){
   s += printImages(f.otherImages);
   if (f.notes) s += '<h2>备注说明</h2>' + printText(f.notes);
   s += '<div class="p-sign"><span>签字：____________</span><span>复核人签字：____________</span><span>日期：____________</span></div>';
-  $('print-area').innerHTML = s;
+  const area = $('print-area');
+  area.innerHTML = s;
+  // 等图片加载完成后再调起打印，避免打印预览里图片空白
+  const imgs = Array.from(area.querySelectorAll('img'));
+  if (imgs.length) {
+    setStatus('正在准备打印图片…', 'busy');
+    await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(resolve => {
+      let done = false;
+      const finish = () => { if (done) return; done = true; clearTimeout(timer); resolve(); };
+      const timer = setTimeout(finish, 6000);
+      img.addEventListener('load', finish, { once:true });
+      img.addEventListener('error', finish, { once:true });
+    })));
+    setStatus('');
+  }
   window.print();
 }
 
 async function openModel(model){
   activeModel = model;
   $('m-title').textContent = model + ' · 包装项目';
-  const data = await getRawJson(TARGET_REPO, 'products/' + model + '/包装项目.json');
+  const data = await getProductJson(model);
   if (!fromHash) {
     const h = '#/' + encodeURIComponent(model) + (readOnly ? '?read=1' : '');
     if (location.hash !== h) {
@@ -1858,7 +1886,7 @@ async function copyPrevMaterial(){
   const idx = models.findIndex(m => m.name === activeModel);
   const prev = idx > 0 ? models[idx - 1] : null;
   if (!prev) { showToast('当前型号前面没有可复用的型号。', 'err'); return; }
-  const d = await getRawJson(TARGET_REPO, 'products/' + prev.name + '/包装项目.json');
+  const d = await getProductJson(prev.name);
   const pm = d ? migrateForm(d) : null;
   if (!pm || !pm.materials.length) { showToast('「' + prev.name + '」还没有可复用的包材清单。', 'err'); return; }
   if (!confirm('把「' + prev.name + '」的包材清单复用到「' + activeModel + '」？已有包材会被替换。')) return;
@@ -1982,7 +2010,7 @@ async function exportSheetImage(f){
 async function exportCurrentSheet(){
   if (!activeModel) return;
   if (readOnly) {
-    try { const d = await getRawJson(TARGET_REPO, 'products/' + activeModel + '/包装项目.json'); await exportSheetImage(d); }
+    try { const d = await getProductJson(activeModel); await exportSheetImage(d); }
     catch(e){ showToast('读取包装内容失败：' + e.message, 'err'); }
   } else { collectForm(); await exportSheetImage(form); }
 }
@@ -2012,7 +2040,7 @@ $('btn-export-sheet').onclick = exportCurrentSheet;
 $('btn-print').onclick = () => {
   if (!activeModel) return;
   if (readOnly) {
-    getRawJson(TARGET_REPO, 'products/' + activeModel + '/包装项目.json').then(d => printSheet(d)).catch(() => printSheet(null));
+    getProductJson(activeModel).then(d => printSheet(d)).catch(() => printSheet(null));
   } else { collectForm(); printSheet(form); }
 };
 $('m-save').onclick = async () => { try { await saveModel(); } catch(e){ setStatus('保存失败：' + e.message, 'err'); } };
