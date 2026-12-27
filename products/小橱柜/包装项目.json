@@ -1,6 +1,6 @@
 {
   "status": "draft",
-  "updatedAt": "2026/12/27 12:36:39",
+  "updatedAt": "2026/12/27 12:38:21",
   "netWeight": "",
   "grossWeight": "",
   "material": {
@@ -68,7 +68,7 @@
     }
   ],
   "packing": {
-    "perBox": "",
+    "perBox": "一张一箱",
     "method": "",
     "images": []
   },
@@ -76,7 +76,7 @@
     {
       "text": "556",
       "images": [
-        "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/products/%E5%B0%8F%E6%A9%B1%E6%9F%9C/packing/packing_1798346186251_lkzf.jpg"
+        "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/products/%E5%B0%8F%E6%A9%B1%E6%9F%9C/packing/packing_1798346263241_7his.jpg"
       ],
       "materials": [
         {
@@ -99,7 +99,7 @@
     {
       "text": "16515",
       "images": [
-        "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/products/%E5%B0%8F%E6%A9%B1%E6%9F%9C/packing/packing_1798346189933_qhcp.jpg"
+        "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/products/%E5%B0%8F%E6%A9%B1%E6%9F%9C/packing/packing_1798346269646_itaa.jpg"
       ],
       "materials": [
         {
@@ -111,9 +111,7 @@
     },
     {
       "text": "",
-      "images": [
-        "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/products/%E5%B0%8F%E6%A9%B1%E6%9F%9C/packing/packing_1798346196089_khdz.jpg"
-      ],
+      "images": [],
       "materials": []
     }
   ],
