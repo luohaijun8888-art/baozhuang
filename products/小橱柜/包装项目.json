@@ -1,6 +1,6 @@
 {
   "status": "draft",
-  "updatedAt": "2026/12/26 22:25:22",
+  "updatedAt": "2026/12/27 12:36:39",
   "netWeight": "",
   "grossWeight": "",
   "material": {
@@ -75,7 +75,9 @@
   "steps": [
     {
       "text": "556",
-      "images": [],
+      "images": [
+        "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/products/%E5%B0%8F%E6%A9%B1%E6%9F%9C/packing/packing_1798346186251_lkzf.jpg"
+      ],
       "materials": [
         {
           "mi": 0,
@@ -96,7 +98,9 @@
     },
     {
       "text": "16515",
-      "images": [],
+      "images": [
+        "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/products/%E5%B0%8F%E6%A9%B1%E6%9F%9C/packing/packing_1798346189933_qhcp.jpg"
+      ],
       "materials": [
         {
           "mi": 4,
@@ -107,7 +111,9 @@
     },
     {
       "text": "",
-      "images": [],
+      "images": [
+        "https://raw.githubusercontent.com/luohaijun8888-art/baozhuang/main/products/%E5%B0%8F%E6%A9%B1%E6%9F%9C/packing/packing_1798346196089_khdz.jpg"
+      ],
       "materials": []
     }
   ],
