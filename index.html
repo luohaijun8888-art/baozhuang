@@ -1925,6 +1925,7 @@ async function exportSheetImage(f){
   const mt = f.material || {}, pk = f.packing || {}, sel = mt.selected || {};
   const W = 750, PAD = 38, CW = W - PAD * 2;
   const allUrls = [].concat(mt.images || [], pk.images || [],
+    ...(f.materials || []).map(m => m.imageUrl ? [m.imageUrl] : []),
     ...(f.steps || []).map(st => st.images || []), f.otherImages || []);
   const loaded = await Promise.all(allUrls.map(loadSheetImage));
   const imgMap = new Map(allUrls.map((u, i) => [u, loaded[i]]));
@@ -1937,10 +1938,11 @@ async function exportSheetImage(f){
     ctx.fillStyle = '#111'; ctx.font = 'bold 22px "Microsoft YaHei",sans-serif';
     ctx.fillText(t, PAD + 10, y); y += 32;
   };
-  const line = (label, val) => {
+  const line = (label, val, indent) => {
+    const x = PAD + (indent || 0);
     ctx.font = '20px "Microsoft YaHei",sans-serif'; ctx.fillStyle = '#555';
-    ctx.fillText(label + '：', PAD, y); ctx.fillStyle = '#111';
-    y = wrapText(ctx, val || '—', PAD + 130, y, CW - 130, 29) + 6;
+    ctx.fillText(label + '：', x, y); ctx.fillStyle = '#111';
+    y = wrapText(ctx, val || '—', x + 130, y, CW - 130 - (indent || 0), 29) + 6;
   };
   const photos = arr => {
     for (const u of (arr || [])) {
@@ -1962,7 +1964,15 @@ async function exportSheetImage(f){
   line('每箱 / 每托', pk.perBox);
   heading('包材清单');
   if ((f.materials || []).length) {
-    f.materials.forEach(m => line(m.name, [m.spec, m.qty ? '数量' + m.qty : ''].filter(Boolean).join(' ')));
+    f.materials.forEach(m => {
+      const im = imgMap.get(m.imageUrl);
+      if (im) {
+        const w = 42, h = Math.round(im.height * w / im.width);
+        if (y + 20 > cv.height - 10) return;
+        ctx.drawImage(im, PAD, y - 10, w, h);
+        line(m.name, materialSpecLine(m), 50);
+      } else line(m.name, materialSpecLine(m));
+    });
   } else {
     const groups = Object.keys(sel).filter(g => (sel[g] || []).length);
     for (const g of groups) line(g, (sel[g] || []).join('、'));
@@ -1977,14 +1987,13 @@ async function exportSheetImage(f){
     f.steps.forEach((st, i) => {
       ctx.font = 'bold 21px "Microsoft YaHei",sans-serif'; ctx.fillStyle = '#111';
       y = wrapText(ctx, '第 ' + (i + 1) + ' 步', PAD, y + 24, CW, 28);
-      const used = stepUsageText(st.materials, f.materials);
+      const used = stepUsageText(activeUsages(f, st, i), f.materials);
       if (used) { ctx.font = '19px "Microsoft YaHei",sans-serif'; ctx.fillStyle = '#444'; y = wrapText(ctx, '本步包材：' + used, PAD, y, CW, 27); }
       ctx.font = '20px "Microsoft YaHei",sans-serif'; ctx.fillStyle = '#111';
       y = wrapText(ctx, st.text || '—', PAD, y, CW, 28) + 4;
       photos(st.images);
     });
   } else line('步骤', '待补充');
-  photos(f.otherImages);
   heading('装箱方式');
   line('装箱说明', pk.method);
   photos(pk.images);
@@ -1994,8 +2003,12 @@ async function exportSheetImage(f){
   ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke(); ctx.setLineDash([]);
   ctx.font = '18px "Microsoft YaHei",sans-serif'; ctx.fillStyle = '#555';
   ctx.fillText('签字：____________　复核人签字：____________　日期：____________', PAD, y + 34);
-  cv.height = Math.min(6000, Math.ceil(y + 70));
-  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+  const finalH = Math.min(6000, Math.max(200, Math.ceil(y + 70)));
+  const out = document.createElement('canvas'); out.width = W; out.height = finalH;
+  const octx = out.getContext('2d');
+  octx.fillStyle = '#fff'; octx.fillRect(0, 0, W, finalH);
+  octx.drawImage(cv, 0, 0, W, finalH, 0, 0, W, finalH);
+  const blob = await new Promise(res => out.toBlob(res, 'image/png'));
   if (!blob) { showToast('生成图片失败。', 'err'); return; }
   const file = new File([blob], activeModel + '-包装作业单.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -2012,7 +2025,10 @@ async function exportCurrentSheet(){
   if (readOnly) {
     try { const d = await getProductJson(activeModel); await exportSheetImage(d); }
     catch(e){ showToast('读取包装内容失败：' + e.message, 'err'); }
-  } else { collectForm(); await exportSheetImage(form); }
+  } else {
+    try { collectForm(); await exportSheetImage(form); }
+    catch(e){ showToast('导出失败：' + e.message, 'err'); }
+  }
 }
 function askToken(after){ pendingAction = after || null; $('token').value = token; $('token-mask').classList.add('show'); $('token').focus(); }
 function closeToken(){ $('token-mask').classList.remove('show'); pendingAction = null; }
