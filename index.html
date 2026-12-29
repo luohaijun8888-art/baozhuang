@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>baozhuang · 包装项目</title>
-<meta name="bz-version" content="v3.1" />
+<meta name="bz-version" content="v4.1" />
 <meta name="theme-color" content="#0f1218" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
@@ -228,6 +228,34 @@
   .step-mat-row .sm-info{font-size:11px;color:var(--muted);white-space:nowrap}
   .step-mat-row .sm-after{font-size:11px;color:var(--ok);white-space:nowrap}
   .step-mat-row.over{border-color:var(--warn)}
+  .step-head .step-title{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--text);font-size:13px;min-width:0}
+  .step-no{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;flex:none}
+  .step-brief{font-weight:400;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .step-mats{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+  .step-mats-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .step-mats-head .field-title{margin:0}
+  .step-mats-btns{display:flex;gap:6px;flex-wrap:wrap}
+  .step-mats-btns button{min-height:36px;padding:5px 11px;font-size:12px}
+  .step-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;background:var(--chip-on-bg);border:1px solid var(--accent);color:var(--chip-on-fg);border-radius:20px;padding:3px 5px 3px 3px;font-size:12px;margin:0 6px 6px 0}
+  .step-chip img{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none}
+  .step-chip .sc-txt{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .step-chip .sc-qty{width:66px;min-height:30px;padding:3px 6px;font-size:12px;border-radius:14px;text-align:center;background:var(--panel);color:var(--text)}
+  .step-chip .sc-del{width:26px;height:26px;min-height:26px;padding:0;border-radius:50%;border:0;background:transparent;color:var(--muted);font-size:16px;line-height:1}
+  .step-mat-detail{margin-top:6px;background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:10px}
+  .step-mat-detail .detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12px;color:var(--muted)}
+  .step-mat-detail .detail-head button{min-height:32px;padding:3px 10px;font-size:11px}
+  .step-stock{margin-bottom:10px}
+  .stock-title{font-size:11px;color:var(--muted);margin-bottom:5px}
+  .stock-list{display:flex;flex-wrap:wrap;gap:6px}
+  .stock-chip{display:inline-flex;align-items:center;gap:5px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:4px 9px;font-size:11px;color:var(--text)}
+  .stock-chip img{width:18px;height:18px;border-radius:50%;object-fit:cover}
+  .stock-chip b{color:var(--ok)}
+  .stock-chip.out{opacity:.45;text-decoration:line-through}
+  .stock-chip.out b{color:var(--muted)}
+  .quick-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-weight:600;font-size:13px;min-height:40px;user-select:none}
+  .quick-toggle .qt-hint{font-size:11px;color:var(--accent);font-weight:400}
+  .quick-body{padding-top:8px;border-top:1px dashed var(--line);margin-top:4px}
+  .step-add-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
   #mat-img-preview{margin:10px 0}
   #mat-img-preview img{max-width:160px;max-height:120px;border-radius:8px;object-fit:contain;background:var(--panel2)}
   @media(max-width:560px){
@@ -241,13 +269,17 @@
     .step-mat-row{grid-template-columns:1fr auto}
     .step-mat-row .sm-qty{min-height:44px}
     .step-mat-row .sm-info{grid-column:1 / -1}
+    .step-mats-btns button{min-height:44px}
+    .step-chip .sc-qty{min-height:44px;width:76px}
+    .step-chip .sc-del{width:38px;height:44px;min-height:44px}
+    .step-mat-detail .detail-head button{min-height:44px}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>baozhuang <span class="ver">v3.1</span> <small id="count">已同步产品</small></h1>
+    <h1>baozhuang <span class="ver">v4.1</span> <small id="count">已同步产品</small></h1>
     <div class="head-btns">
       <button class="ghost" id="btn-theme" title="切换深色/浅色主题">浅色</button>
       <button class="ghost" id="btn-thumbs" title="为缺少缩略图的型号生成小图">补全缩略图</button>
@@ -407,14 +439,20 @@
     </div>
 
     <div class="section">
-      <h3>包装步骤</h3>
+      <h3>包装步骤 <span class="sub" id="steps-progress"></span></h3>
+      <div class="step-stock" id="step-stock"></div>
       <div class="quick-box">
-        <div class="field-title">快速录入：一行写一步，点「生成步骤」自动拆好（每步可选用到的包材规格与用量，自动扣减剩余数量）</div>
-        <textarea id="steps-quick" placeholder="例如：&#10;产品平放，四角套护角&#10;包珍珠棉，贴易碎标签&#10;装入五层纸箱并封胶带"></textarea>
-        <div class="quick-actions"><button class="ghost" id="btn-steps-gen">生成步骤</button></div>
+        <div class="quick-toggle" id="quick-toggle"><span>＋ 批量录入：一行写一步</span><span class="qt-hint" id="qt-hint">展开</span></div>
+        <div class="quick-body" id="quick-body" style="display:none">
+          <div class="field-title">每行写一步，点「生成步骤」自动拆好；之后每步可单独选用包材、填用量、传图片</div>
+          <textarea id="steps-quick" placeholder="例如：&#10;产品平放，四角套护角&#10;包珍珠棉，贴易碎标签&#10;装入五层纸箱并封胶带"></textarea>
+          <div class="quick-actions"><button class="ghost" id="btn-steps-gen">生成步骤</button></div>
+        </div>
       </div>
       <div id="steps"></div>
-      <button class="ghost" id="btn-add-step">＋ 添加一步</button>
+      <div class="step-add-row">
+        <button class="ghost" id="btn-add-step">＋ 添加一步</button>
+      </div>
       <div class="imgblock" id="img-other"></div>
       <div class="upload-row">
         <label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-target="other" /></label>
@@ -1364,23 +1402,89 @@ function renderImages(){
   bind($('img-other'), form.otherImages);
   renderSteps();
 }
-function renderSteps(){
-  const box = $('steps');
+let expandedStep = -1;
+function setQuickOpen(open){
+  const body = $('quick-body'), hint = $('qt-hint');
+  if (body) body.style.display = open ? '' : 'none';
+  if (hint) hint.textContent = open ? '收起' : '展开';
+}
+function renderStepStock(){
+  const el = $('step-stock');
+  if (!el) return;
   const specs = flatSpecs(form.materials);
+  const rem = remainingBefore(form, form.steps.length);
+  el.innerHTML = specs.length
+    ? '<div class="stock-title">包材剩余总览（随每步用量自动扣减）</div><div class="stock-list">'
+      + specs.map(x => {
+          const left = Number(rem[x.key] || 0), unit = parseQty(x.sp.qty).unit;
+          const label = x.m.name + (x.sp.spec ? ' ' + x.sp.spec : '');
+          return '<span class="stock-chip'+(left <= 0 ? ' out' : '')+'">'
+            + (x.m.imageUrl ? '<img src="'+esc(x.m.imageUrl)+'" alt="">' : '')
+            + esc(label) + ' <b>' + qtyText(left, unit) + '</b></span>';
+        }).join('') + '</div>'
+    : '<div class="sub">还没添加包材？先在上方「＋ 添加包材」点选并填写规格尺寸与总数量</div>';
+}
+function findUsage(st, mi, si){
+  return (st.materials || []).findIndex(z => { const n = normalizeUsage(z); return n.mi === mi && n.si === si; });
+}
+function clampStepQty(stepIdx, mi, si, raw){
+  const st = form.steps[stepIdx];
+  const k = findUsage(st, mi, si);
+  if (k < 0) return;
+  const sp = ((form.materials[mi] || {}).specs || [])[si] || {};
+  const unit = parseQty(sp.qty).unit;
+  const avail = Number((remainingBefore(form, stepIdx))[specKey(mi, si)] || 0);
+  const q = parseQty(raw);
+  if (q.n > avail) {
+    st.materials[k] = Object.assign(normalizeUsage(st.materials[k]), { qty: qtyText(avail, unit) });
+    showToast('本步最多可用 ' + qtyText(avail, unit) + '，已自动调整。', 'err');
+  } else {
+    st.materials[k] = Object.assign(normalizeUsage(st.materials[k]), { qty: raw });
+  }
+}
+function renderSteps(){
+  renderStepStock();
+  const box = $('steps');
+  const prog = $('steps-progress');
+  if (prog) prog.textContent = form.steps.length ? '共 ' + form.steps.length + ' 步' : '';
+  if (expandedStep >= form.steps.length) expandedStep = -1;
+  const specs = flatSpecs(form.materials);
+  const byKey = {};
+  specs.forEach(x => { byKey[x.key] = x; });
   box.innerHTML = form.steps.map((st,i) => {
     const rem = remainingBefore(form, i);
-    // 过滤掉上一步已用完的规格用量，避免残留数据影响后续步骤
+    // 过滤掉前序步骤已用完的规格用量，避免残留数据影响后续步骤
     st.materials = (st.materials || []).map(normalizeUsage)
       .filter(u => (rem[specKey(u.mi, u.si)] || 0) > 0);
     const usages = st.materials;
     const visible = specs.filter(x => (rem[x.key] || 0) > 0);
-    return '<div class="step" data-idx="'+i+'"><div class="step-head"><span>第 '+(i+1)+' 步</span>'
+    const open = expandedStep === i;
+    const chipHtml = usages.map(u => {
+      const x = byKey[specKey(u.mi, u.si)];
+      if (!x) return '';
+      const total = parseQty(x.sp.qty);
+      return '<div class="step-chip" data-key="'+x.key+'">'
+        + (x.m.imageUrl ? '<img src="'+esc(x.m.imageUrl)+'" alt="">' : '')
+        + '<span class="sc-txt">'+esc(x.m.name + (x.sp.spec ? ' ' + x.sp.spec : ''))+'</span>'
+        + '<input type="text" class="sc-qty" data-sc-qty="'+x.key+'" value="'+esc(u.qty || qtyText(1, total.unit))+'" placeholder="用量" />'
+        + '<button type="button" class="sc-del" data-sc-del="'+x.key+'" title="移除本项">×</button></div>';
+    }).join('');
+    return '<div class="step" data-idx="'+i+'">'
+    + '<div class="step-head"><div class="step-title"><span class="step-no">'+(i+1)+'</span><span>第 '+(i+1)+' 步</span>'
+    + '<span class="step-brief">'+(usages.length ? '已选 '+usages.length+' 项包材' : (st.text ? esc(st.text.slice(0,26)) : '未填说明'))+'</span></div>'
     + '<div class="mini-actions">'
+    + (i > 0 ? '<button class="ghost" data-copy-mats="'+i+'" title="沿用上一步用到的包材">↻ 沿用</button>' : '')
     + '<button class="ghost" data-up="'+i+'"'+(i===0?' disabled':'')+'>↑</button>'
     + '<button class="ghost" data-down="'+i+'"'+(i===form.steps.length-1?' disabled':'')+'>↓</button>'
     + '<button class="ghost" data-del="'+i+'">删除</button></div></div>'
-    + '<textarea class="step-text" placeholder="这一步怎么做">'+esc(st.text)+'</textarea>'
-    + '<div class="step-mats"><div class="field-title">本步用到的包材（勾选规格并填本步用量，用完的规格在后续步骤自动隐藏）</div>'
+    + '<textarea class="step-text" placeholder="这一步做什么？例如：四角套护角，包珍珠棉，装入纸箱封胶带">'+esc(st.text)+'</textarea>'
+    + '<div class="step-mats">'
+    + '<div class="step-mats-head"><span class="field-title">本步用到的包材</span>'
+    + '<div class="step-mats-btns"><button class="mini" data-mat-pick="'+i+'">'+(open?'收起选用':'＋ 选用包材')+'</button></div></div>'
+    + '<div class="step-chips">'+(chipHtml || '<span class="sub">未选用包材（纯操作可跳过）</span>')+'</div>'
+    + '<div class="step-mat-detail"'+(open?'':' style="display:none"')+'>'
+    + '<div class="detail-head"><span>勾选本步要用的规格并填用量，用完的规格在后续步骤自动隐藏</span>'
+    + '<button class="ghost mini" data-mat-close="'+i+'">完成选用</button></div>'
     + '<div class="step-mat-list">'
     + (visible.length ? visible.map(x => {
         const u = usages.find(z => z.mi === x.mi && z.si === x.si);
@@ -1398,24 +1502,46 @@ function renderSteps(){
           + '<span class="sm-after">'+(u ? '用后剩 '+qtyText(after, total.unit) : '')+'</span>'
           + '</div>';
       }).join('') : '<span class="sub">'+(specs.length ? '上方包材已在前序步骤用完，本步无需再选' : '请先在上方添加包材并填写规格尺寸与总数量')+'</span>')
-    + '</div></div>'
+    + '</div></div></div>'
     + '<div class="imgblock">'+st.images.map(renderThumb).join('')+'</div>'
     + '<div class="upload-row">'
     + '<label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-step="'+i+'" /></label>'
     + '<label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-step="'+i+'" /></label></div></div>';
   }).join('');
   const stepOf = el => form.steps[Number(el.closest('.step').dataset.idx)];
-  box.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i=Number(b.dataset.up), t=form.steps[i-1]; form.steps[i-1]=form.steps[i]; form.steps[i]=t; renderSteps(); scheduleDraft(); });
-  box.querySelectorAll('[data-down]').forEach(b => b.onclick = () => { const i=Number(b.dataset.down), t=form.steps[i+1]; form.steps[i+1]=form.steps[i]; form.steps[i]=t; renderSteps(); scheduleDraft(); });
-  box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { form.steps.splice(Number(b.dataset.del),1); renderSteps(); scheduleDraft(); });
+  box.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i=Number(b.dataset.up), t=form.steps[i-1]; form.steps[i-1]=form.steps[i]; form.steps[i]=t; expandedStep=-1; renderSteps(); scheduleDraft(); });
+  box.querySelectorAll('[data-down]').forEach(b => b.onclick = () => { const i=Number(b.dataset.down), t=form.steps[i+1]; form.steps[i+1]=form.steps[i]; form.steps[i]=t; expandedStep=-1; renderSteps(); scheduleDraft(); });
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { form.steps.splice(Number(b.dataset.del),1); expandedStep=-1; renderSteps(); scheduleDraft(); });
+  box.querySelectorAll('[data-mat-pick]').forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.matPick);
+    expandedStep = expandedStep === i ? -1 : i;
+    renderSteps();
+    if (expandedStep === i) {
+      const d = box.querySelectorAll('.step')[i] && box.querySelectorAll('.step')[i].querySelector('.step-mat-detail');
+      if (d && d.scrollIntoView) d.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    }
+  });
+  box.querySelectorAll('[data-mat-close]').forEach(b => b.onclick = () => { expandedStep = -1; renderSteps(); });
+  box.querySelectorAll('[data-copy-mats]').forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.copyMats), prev = form.steps[i-1], rem = remainingBefore(form, i);
+    const used = (prev.materials || []).map(normalizeUsage).map(u => {
+      const sp = ((form.materials[u.mi] || {}).specs || [])[u.si];
+      if (!sp) return null;
+      const left = Number(rem[specKey(u.mi, u.si)] || 0), take = Math.min(usageN(u, sp), left);
+      return take > 0 ? { mi:u.mi, si:u.si, qty:qtyText(take, parseQty(sp.qty).unit) } : null;
+    }).filter(Boolean);
+    form.steps[i].materials = used;
+    renderSteps(); scheduleDraft();
+    showToast(used.length ? '已沿用上一步 '+used.length+' 项包材（按剩余量自动限制）' : '上一步没有可沿用的包材', used.length ? 'ok' : 'err');
+  });
   box.querySelectorAll('.step-text').forEach((t,i) => t.oninput = () => { form.steps[i].text = t.value; scheduleDraft(); });
   box.querySelectorAll('[data-sm-check]').forEach(cb => cb.onchange = () => {
     const st = stepOf(cb), [mi, si] = cb.dataset.smCheck.split('-').map(Number);
     st.materials = st.materials || [];
-    const k = st.materials.findIndex(u => normalizeUsage(u).mi === mi && normalizeUsage(u).si === si);
+    const k = findUsage(st, mi, si);
     const qs = cb.closest('.step-mat-row').querySelector('.sm-qty');
     if (cb.checked) {
-      const total = parseQty(((form.materials[mi] || {}).specs[si] || {}).qty);
+      const total = parseQty((((form.materials[mi] || {}).specs || [])[si] || {}).qty);
       if (k < 0) st.materials.push({ mi, si, qty:qtyText(1, total.unit) });
       qs.disabled = false;
       if (!qs.value) qs.value = qtyText(1, total.unit);
@@ -1428,33 +1554,50 @@ function renderSteps(){
   box.querySelectorAll('[data-sm-qty]').forEach(inp => {
     inp.oninput = () => {
       const st = stepOf(inp), [mi, si] = inp.dataset.smQty.split('-').map(Number);
-      const k = (st.materials || []).findIndex(z => { const n = normalizeUsage(z); return n.mi === mi && n.si === si; });
+      const k = findUsage(st, mi, si);
       if (k < 0) return;
-      const u = Object.assign(normalizeUsage(st.materials[k]), { qty: inp.value });
-      st.materials[k] = u;
+      st.materials[k] = Object.assign(normalizeUsage(st.materials[k]), { qty: inp.value });
       const row = inp.closest('.step-mat-row');
-      const sp = ((form.materials[mi] || {}).specs[si] || {});
-      const total = parseQty(sp.qty), q = parseQty(u.qty);
+      const sp = ((form.materials[mi] || {}).specs || [])[si] || {};
+      const total = parseQty(sp.qty), q = parseQty(inp.value);
       const avail = Number((remainingBefore(form, Number(row.closest('.step').dataset.idx)))[inp.dataset.smQty] || 0);
       const after = Math.max(0, Math.round((avail - (q.n > 0 ? q.n : 1)) * 100) / 100);
       row.querySelector('.sm-after').textContent = '用后剩 ' + qtyText(after, total.unit);
+      const chip = row.closest('.step').querySelector('.step-chip[data-key="'+inp.dataset.smQty+'"] .sc-qty');
+      if (chip) chip.value = inp.value;
       scheduleDraft();
     };
     inp.onchange = () => {
       const st = stepOf(inp), [mi, si] = inp.dataset.smQty.split('-').map(Number);
-      const k = (st.materials || []).findIndex(z => { const n = normalizeUsage(z); return n.mi === mi && n.si === si; });
-      if (k >= 0) {
-        const sp = ((form.materials[mi] || {}).specs[si] || {});
-        const unit = parseQty(sp.qty).unit;
-        const avail = Number((remainingBefore(form, Number(inp.closest('.step').dataset.idx)))[inp.dataset.smQty] || 0);
-        const q = parseQty(inp.value);
-        if (q.n > avail) {
-          st.materials[k].qty = qtyText(avail, unit);
-          showToast('本步最多可用 ' + qtyText(avail, unit) + '，已自动调整。', 'err');
-        }
-      }
+      clampStepQty(Number(inp.closest('.step').dataset.idx), mi, si, inp.value);
       renderSteps();
     };
+  });
+  box.querySelectorAll('[data-sc-qty]').forEach(inp => {
+    inp.oninput = () => {
+      const st = stepOf(inp), [mi, si] = inp.dataset.scQty.split('-').map(Number);
+      const k = findUsage(st, mi, si);
+      if (k < 0) return;
+      st.materials[k] = Object.assign(normalizeUsage(st.materials[k]), { qty: inp.value });
+      const row = inp.closest('.step').querySelector('.step-mat-row[data-key="'+inp.dataset.scQty+'"]');
+      if (row) {
+        const qs = row.querySelector('.sm-qty');
+        if (qs) qs.value = inp.value;
+        qs.dispatchEvent(new Event('input', { bubbles:true }));
+      }
+      scheduleDraft();
+    };
+    inp.onchange = () => {
+      const st = stepOf(inp), [mi, si] = inp.dataset.scQty.split('-').map(Number);
+      clampStepQty(Number(inp.closest('.step').dataset.idx), mi, si, inp.value);
+      renderSteps();
+    };
+  });
+  box.querySelectorAll('[data-sc-del]').forEach(b => b.onclick = () => {
+    const st = stepOf(b), [mi, si] = b.dataset.scDel.split('-').map(Number);
+    const k = findUsage(st, mi, si);
+    if (k >= 0) st.materials.splice(k, 1);
+    renderSteps(); scheduleDraft();
   });
   box.querySelectorAll('.step').forEach(stepEl => {
     const st = form.steps[Number(stepEl.dataset.idx)];
@@ -1567,6 +1710,8 @@ function fillForm(f){
   $('f-method').value = form.packing.method || '';
   $('f-notes').value = form.notes || '';
   $('steps-quick').value = '';
+  expandedStep = -1;
+  setQuickOpen(!form.steps.length);
   renderStatusChips();
   renderFormMaterials();
   renderImages();
@@ -2142,8 +2287,9 @@ $('btn-restore-cover').onclick = () => {
   inp.click();
 };
 $('m-edit').addEventListener('input', scheduleDraft);
+$('quick-toggle').onclick = () => setQuickOpen($('quick-body').style.display === 'none');
 $('btn-add-step').onclick = () => {
-  form.steps.push({ text:'', images:[], materials:[] }); renderSteps(); scheduleDraft();
+  form.steps.push({ text:'', images:[], materials:[] }); expandedStep = -1; renderSteps(); scheduleDraft();
   const ta = $('steps').querySelectorAll('.step-text');
   if (ta.length) { const last = ta[ta.length-1]; last.focus(); last.scrollIntoView({ behavior:'smooth', block:'center' }); }
 };
@@ -2152,9 +2298,11 @@ $('btn-steps-gen').onclick = () => {
   if (!lines.length) { showToast('先写几行步骤，每行一步。', 'err'); return; }
   for (const line of lines) form.steps.push({ text:line, images:[], materials:[] });
   $('steps-quick').value = '';
+  expandedStep = -1;
+  setQuickOpen(false);
   renderSteps();
   scheduleDraft();
-  showToast('已生成 ' + lines.length + ' 步，可继续补图或调顺序。', 'ok');
+  showToast('已生成 ' + lines.length + ' 步，可逐选用包材、填用量、传图片。', 'ok');
   $('steps').scrollIntoView({ behavior:'smooth', block:'start' });
 };
 document.querySelectorAll('#mask > .modal > .section .upload input[type=file]').forEach(inp => inp.onchange = () => {
