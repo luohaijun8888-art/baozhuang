@@ -1,5 +1,5 @@
-const CACHE = 'baozhuang-v4.1';
-const SHELL = ['./', './index.html', './catalog.json', './packing-options.json', './materials.json', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'baozhuang-v4.2';
+const SHELL = ['./', './index.html', './catalog.json', './packing-options.json', './materials.json', './manifest.webmanifest', './icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

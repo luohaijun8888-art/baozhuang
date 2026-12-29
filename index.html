@@ -4,10 +4,17 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>baozhuang · 包装项目</title>
-<meta name="bz-version" content="v4.1" />
+<meta name="bz-version" content="v4.2" />
 <meta name="theme-color" content="#0f1218" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="包装项目" />
+<meta name="format-detection" content="telephone=no" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
 <style>
   :root{
     --bg:#0f1218; --panel:#171c26; --panel2:#1e2431; --line:#2b3242;
@@ -256,6 +263,11 @@
   .quick-toggle .qt-hint{font-size:11px;color:var(--accent);font-weight:400}
   .quick-body{padding-top:8px;border-top:1px dashed var(--line);margin-top:4px}
   .step-add-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  #btn-install{display:none}
+  .install-tip{display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:rgba(91,156,248,.12);border:1px solid var(--accent);color:var(--text);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px}
+  .install-tip.show{display:flex}
+  .install-tip .tip-txt{flex:1;min-width:200px;line-height:1.5}
+  .install-tip button{min-height:36px;padding:5px 10px;font-size:11px}
   #mat-img-preview{margin:10px 0}
   #mat-img-preview img{max-width:160px;max-height:120px;border-radius:8px;object-fit:contain;background:var(--panel2)}
   @media(max-width:560px){
@@ -284,9 +296,15 @@
       <button class="ghost" id="btn-theme" title="切换深色/浅色主题">浅色</button>
       <button class="ghost" id="btn-thumbs" title="为缺少缩略图的型号生成小图">补全缩略图</button>
       <button class="ghost" id="btn-mat-manager">包材管理</button>
+      <button class="ghost" id="btn-install">安装 APP</button>
       <button id="btn-sync">同步新增型号</button>
     </div>
   </header>
+  <div class="install-tip" id="install-tip">
+    <div class="tip-txt" id="install-tip-txt"></div>
+    <button class="mini" id="btn-install-now">立即安装</button>
+    <button class="ghost mini" id="btn-install-close">知道了</button>
+  </div>
   <div class="toolbar">
     <input type="text" id="search" placeholder="搜索型号、包材、备注…" />
     <select id="sort">
@@ -2311,6 +2329,44 @@ document.querySelectorAll('#mask > .modal > .section .upload input[type=file]').
   if (files.length) uploadFiles(files, inp.dataset.target).catch(e => { setStatus('上传失败：' + e.message, 'err'); showToast('上传失败：' + e.message, 'err'); });
 });
 
+let installPrompt = null;
+function isStandalone(){
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+    || window.navigator.standalone === true;
+}
+function setupInstall(){
+  if (isStandalone()) return;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
+  const tip = $('install-tip'), txt = $('install-tip-txt'), now = $('btn-install-now');
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); installPrompt = e;
+    $('btn-install').style.display = '';
+    txt.textContent = '安装成手机 APP：打开后全屏、没有浏览器地址栏，和原生应用一样。';
+    now.style.display = '';
+    tip.classList.add('show');
+  });
+  $('btn-install').onclick = () => {
+    if (installPrompt) { installPrompt.prompt(); return; }
+    txt.textContent = isIOS
+      ? 'iPhone 安装：用 Safari 打开本网址 → 点底部「分享」→「添加到主屏幕」，之后从桌面图标打开即全屏无地址栏。'
+      : '安卓安装：用 Chrome 打开本网址 → 点右上角「⋮」→「安装应用」，之后从桌面图标打开即全屏无地址栏。';
+    now.style.display = 'none';
+    tip.classList.add('show');
+  };
+  now.onclick = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const r = await installPrompt.userChoice.catch(() => null);
+    if (r && r.outcome === 'accepted') { installPrompt = null; $('btn-install').style.display = 'none'; tip.classList.remove('show'); }
+  };
+  $('btn-install-close').onclick = () => tip.classList.remove('show');
+  if (isIOS) {
+    txt.textContent = 'iPhone 安装成 APP：用 Safari 打开本网址 → 点底部「分享」→「添加到主屏幕」，之后从桌面图标打开即全屏、无地址栏。';
+    now.style.display = 'none';
+    tip.classList.add('show');
+  }
+}
+setupInstall();
 if (navigator.serviceWorker && navigator.serviceWorker.register && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
