@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>baozhuang · 包装项目</title>
-<meta name="bz-version" content="v4.2" />
+<meta name="bz-version" content="v4.3" />
 <meta name="theme-color" content="#0f1218" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -87,6 +87,31 @@
   .modal.small{width:min(440px,100%)}
   .modal h2{margin:0 0 4px;font-size:19px}
   .modal h3{margin:0;font-size:14px;color:var(--text)}
+  #mask.mask{position:fixed;inset:0;height:100dvh;background:var(--bg);display:none;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;z-index:50}
+  #mask.mask.show{display:flex}
+  #token-mask{z-index:90}
+  body.page-open .wrap{display:none}
+  .page-head{flex:none;background:var(--panel);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 14px 8px}
+  .page-head .modal-head{margin-bottom:4px}
+  .page-head h2{font-size:17px;margin:0}
+  .page-head .head-r{display:flex;gap:6px;flex-wrap:wrap}
+  .page-body{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px;max-width:940px;width:100%;margin:0 auto}
+  .page-foot{flex:none;background:var(--panel);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+  .page-foot .actions{margin-top:0;border-top:0;padding:8px 0 0;position:static}
+  .wiz-bar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .wiz-bar .wpill{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:4px 10px;min-height:32px;font-size:11px;font-weight:400;cursor:pointer}
+  .wiz-bar .wpill.on{background:var(--chip-on-bg);border-color:var(--accent);color:var(--chip-on-fg);font-weight:600}
+  .wiz-bar .wpill.done{color:var(--ok);border-color:var(--ok)}
+  .wiz-nav{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px}
+  .wiz-nav-r{display:flex;gap:8px;flex-wrap:wrap}
+  .wiz-nav button{min-height:44px}
+  .wiz-page{display:none}
+  body[data-wiz-stage=materials] #wiz-page-materials,
+  body[data-wiz-stage=step] #wiz-page-steps,
+  body[data-wiz-stage=preview] #wiz-page-extra{display:block}
+  body[data-wiz-stage=step] #steps .step{display:none}
+  body[data-wiz-stage=step] #steps .step.wiz-current{display:block}
+  body[data-wiz-stage=step] .quick-box,body[data-wiz-stage=step] .step-add-row{display:none}
   .sub{color:var(--muted);font-size:12px;margin-top:2px}
   .preview{margin:12px 0 8px}
   .preview img{max-width:220px;max-height:180px;border-radius:10px;object-fit:contain;background:var(--panel2)}
@@ -136,6 +161,8 @@
   body.ro #btn-sync,body.ro #m-edit,body.ro #m-save,body.ro #m-share,body.ro .share-btn,body.ro #btn-restore-cover{display:none!important}
   #m-view{display:none}
   body.ro #m-view{display:block}
+  body[data-wiz-stage=preview] #m-view{display:block}
+  body[data-wiz-stage=preview] #m-view .section:first-child{margin-top:0}
   body.ro #m-preview{margin-bottom:6px}
   body.ro #m-preview img{max-width:280px;max-height:220px}
   .ro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -200,6 +227,12 @@
     .thumb{width:90px;height:90px}
     .ro-imgs a{width:140px;height:140px}
     .mask{padding:0;justify-content:flex-end;height:100dvh}
+    #mask.mask{justify-content:flex-start}
+    .page-head{padding:calc(8px + env(safe-area-inset-top)) 10px 6px}
+    .page-head h2{font-size:15px}
+    .page-body{padding:10px}
+    .page-foot{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+    .wiz-nav button{min-height:44px}
     .modal{width:100%;height:var(--modal-h,100dvh);max-height:none;border-radius:0;border:0;padding:14px 12px calc(14px + env(safe-area-inset-bottom));overscroll-behavior:contain}
     .modal.small{width:min(440px,100%);height:auto;max-height:90%;border-radius:14px;margin:auto;padding:18px}
     .weight-row{grid-template-columns:1fr 1fr}
@@ -289,9 +322,9 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="home">
   <header>
-    <h1>baozhuang <span class="ver">v4.1</span> <small id="count">已同步产品</small></h1>
+    <h1>baozhuang <span class="ver">v4.3</span> <small id="count">已同步产品</small></h1>
     <div class="head-btns">
       <button class="ghost" id="btn-theme" title="切换深色/浅色主题">浅色</button>
       <button class="ghost" id="btn-thumbs" title="为缺少缩略图的型号生成小图">补全缩略图</button>
@@ -390,111 +423,135 @@
   </div>
 </div>
 
-<!-- 包装项目编辑弹窗 -->
+<!-- 包装项目多页面向导（全屏页面，非弹窗） -->
 <div class="mask" id="mask">
-  <div class="modal">
+  <div class="page-head">
     <div class="modal-head">
       <div class="head-l">
         <button class="ghost" id="m-back">← 返回</button>
         <h2 id="m-title"></h2><span class="ro-badge">只读分享</span>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div class="head-r">
         <button class="ghost" id="btn-export-sheet">导出长图</button>
         <button class="ghost" id="btn-print">打印作业单</button>
         <button id="m-share">分享链接</button>
       </div>
     </div>
     <div class="sub" id="m-sub"></div>
+    <div class="wiz-bar" id="wiz-bar"></div>
+  </div>
+
+  <div class="page-body">
     <div class="preview" id="m-preview"></div>
     <div id="m-view"></div>
 
     <div id="m-edit">
-    <div class="draft-bar" id="draft-bar">
-      <span id="draft-msg">检测到本机有未保存的草稿。</span>
-      <div class="dbtns">
-        <button class="ghost mini" id="draft-drop">丢弃草稿</button>
-        <button class="mini" id="draft-restore">恢复草稿</button>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="sec-head">
-        <div class="status-row">
-          <span class="field-title">完成状态</span>
-          <button type="button" class="chip" data-status="draft">待补充</button>
-          <button type="button" class="chip" data-status="done">已完成</button>
-        </div>
-        <button class="ghost mini" id="btn-restore-cover">更换产品图</button>
-      </div>
-    </div>
-
-    <div class="section">
-      <h3>产品尺寸与重量</h3>
-      <div class="field-title">产品尺寸（从排产自动带出，只读）</div>
-      <div class="size-line" id="f-size-line"></div>
-      <div class="weight-row">
-        <div><div class="field-title">净重（kg）</div><input type="text" id="f-netweight" placeholder="例如：12.5" /></div>
-        <div><div class="field-title">毛重（kg）</div><input type="text" id="f-grossweight" placeholder="例如：15" /></div>
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="sec-head">
-        <h3>包材</h3>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="ghost mini" id="btn-copy-prev">复用上一个型号</button>
-          <button class="mini" id="btn-pick-material">＋ 添加包材</button>
+      <div class="draft-bar" id="draft-bar">
+        <span id="draft-msg">检测到本机有未保存的草稿。</span>
+        <div class="dbtns">
+          <button class="ghost mini" id="draft-drop">丢弃草稿</button>
+          <button class="mini" id="draft-restore">恢复草稿</button>
         </div>
       </div>
-      <div class="sub" style="margin-bottom:10px">点「＋ 添加包材」从包材管理点选；同一种包材可添加多条规格与总数量（如：泡沫 100*100*12 数量2块；15*15*20 数量3块）。</div>
-      <div class="fm-list" id="form-materials"></div>
-      <div class="sub" id="fm-empty">还没有添加包材。</div>
-      <div class="imgblock" id="img-material"></div>
-      <div class="upload-row">
-        <label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-target="material" /></label>
-        <label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-target="material" /></label>
-      </div>
-    </div>
 
-    <div class="section">
-      <h3>包装步骤 <span class="sub" id="steps-progress"></span></h3>
-      <div class="step-stock" id="step-stock"></div>
-      <div class="quick-box">
-        <div class="quick-toggle" id="quick-toggle"><span>＋ 批量录入：一行写一步</span><span class="qt-hint" id="qt-hint">展开</span></div>
-        <div class="quick-body" id="quick-body" style="display:none">
-          <div class="field-title">每行写一步，点「生成步骤」自动拆好；之后每步可单独选用包材、填用量、传图片</div>
-          <textarea id="steps-quick" placeholder="例如：&#10;产品平放，四角套护角&#10;包珍珠棉，贴易碎标签&#10;装入五层纸箱并封胶带"></textarea>
-          <div class="quick-actions"><button class="ghost" id="btn-steps-gen">生成步骤</button></div>
+      <!-- 页面 1：添加包材 -->
+      <div class="wiz-page" id="wiz-page-materials">
+        <div class="section">
+          <div class="sec-head">
+            <div class="status-row">
+              <span class="field-title">完成状态</span>
+              <button type="button" class="chip" data-status="draft">待补充</button>
+              <button type="button" class="chip" data-status="done">已完成</button>
+            </div>
+            <button class="ghost mini" id="btn-restore-cover">更换产品图</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>产品尺寸与重量</h3>
+          <div class="field-title">产品尺寸（从排产自动带出，只读）</div>
+          <div class="size-line" id="f-size-line"></div>
+          <div class="weight-row">
+            <div><div class="field-title">净重（kg）</div><input type="text" id="f-netweight" placeholder="例如：12.5" /></div>
+            <div><div class="field-title">毛重（kg）</div><input type="text" id="f-grossweight" placeholder="例如：15" /></div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="sec-head">
+            <h3>包材</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="ghost mini" id="btn-copy-prev">复用上一个型号</button>
+              <button class="mini" id="btn-pick-material">＋ 添加包材</button>
+            </div>
+          </div>
+          <div class="sub" style="margin-bottom:10px">点「＋ 添加包材」从包材管理点选；同一种包材可添加多条规格与总数量（如：泡沫 100*100*12 数量2块；15*15*20 数量3块）。</div>
+          <div class="fm-list" id="form-materials"></div>
+          <div class="sub" id="fm-empty">还没有添加包材。</div>
+          <div class="imgblock" id="img-material"></div>
+          <div class="upload-row">
+            <label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-target="material" /></label>
+            <label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-target="material" /></label>
+          </div>
         </div>
       </div>
-      <div id="steps"></div>
-      <div class="step-add-row">
-        <button class="ghost" id="btn-add-step">＋ 添加一步</button>
-      </div>
-      <div class="imgblock" id="img-other"></div>
-      <div class="upload-row">
-        <label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-target="other" /></label>
-        <label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-target="other" /></label>
-      </div>
-    </div>
 
-    <div class="section">
-      <h3>装箱方式</h3>
-      <div class="field"><input type="text" id="f-perbox" placeholder="每箱数量 / 每托数量" /></div>
-      <div class="field"><textarea id="f-method" placeholder="装箱方式描述（怎么摆、怎么放、朝向等）"></textarea></div>
-      <div class="imgblock" id="img-packing"></div>
-      <div class="upload-row">
-        <label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-target="packing" /></label>
-        <label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-target="packing" /></label>
+      <!-- 页面 2..N：逐页填写包装步骤 -->
+      <div class="wiz-page" id="wiz-page-steps">
+        <div class="section">
+          <h3>包装步骤 <span class="sub" id="steps-progress"></span></h3>
+          <div class="step-stock" id="step-stock"></div>
+          <div class="quick-box">
+            <div class="quick-toggle" id="quick-toggle"><span>＋ 批量录入：一行写一步</span><span class="qt-hint" id="qt-hint">展开</span></div>
+            <div class="quick-body" id="quick-body" style="display:none">
+              <div class="field-title">每行写一步，点「生成步骤」自动拆好；之后每步可单独选用包材、填用量、传图片</div>
+              <textarea id="steps-quick" placeholder="例如：&#10;产品平放，四角套护角&#10;包珍珠棉，贴易碎标签&#10;装入五层纸箱并封胶带"></textarea>
+              <div class="quick-actions"><button class="ghost" id="btn-steps-gen">生成步骤</button></div>
+            </div>
+          </div>
+          <div id="steps"></div>
+          <div class="step-add-row">
+            <button class="ghost" id="btn-add-step">＋ 添加一步</button>
+          </div>
+          <div class="imgblock" id="img-other"></div>
+          <div class="upload-row">
+            <label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-target="other" /></label>
+            <label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-target="other" /></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 预览页的补充编辑区 -->
+      <div class="wiz-page" id="wiz-page-extra">
+        <div class="section">
+          <h3>装箱方式</h3>
+          <div class="field"><input type="text" id="f-perbox" placeholder="每箱数量 / 每托数量" /></div>
+          <div class="field"><textarea id="f-method" placeholder="装箱方式描述（怎么摆、怎么放、朝向等）"></textarea></div>
+          <div class="imgblock" id="img-packing"></div>
+          <div class="upload-row">
+            <label class="upload">＋ 相册选图<input type="file" accept="image/*" multiple data-target="packing" /></label>
+            <label class="upload">拍照<input type="file" accept="image/*" capture="environment" data-target="packing" /></label>
+          </div>
+        </div>
+
+        <div class="section">
+          <h3>备注说明</h3>
+          <textarea id="f-notes" placeholder="其他要交代的注意事项"></textarea>
+        </div>
       </div>
     </div>
+  </div>
 
-    <div class="section">
-      <h3>备注说明</h3>
-      <textarea id="f-notes" placeholder="其他要交代的注意事项"></textarea>
+  <div class="page-foot">
+    <div class="wiz-nav" id="wiz-nav">
+      <button class="ghost" id="wiz-prev">← 上一步</button>
+      <div class="wiz-nav-r">
+        <button class="ghost" id="wiz-next-step">＋ 添加下一步</button>
+        <button id="wiz-next">下一步：添加第一步 →</button>
+        <button id="wiz-finish">完成，预览整个</button>
+        <button id="wiz-edit-back">← 返回修改</button>
+      </div>
     </div>
-    </div>
-
     <div class="actions">
       <button class="ghost" id="m-close">关闭</button>
       <button id="m-save">保存</button>
@@ -551,6 +608,7 @@ let form = blankForm();
 let localPreview = new Map();
 let readOnly = false;
 let fromHash = false;
+let wizard = { on:false, stage:'materials', idx:0, lastStep:0 };
 let filterMode = 'all';
 let draftTimer = null;
 let searchTimer = null;
@@ -567,18 +625,24 @@ const SHARE_BASE = location.href.split('#')[0].split('?')[0];
 function shareUrl(model){ return SHARE_BASE + '#/' + encodeURIComponent(model) + '?read=1'; }
 function parseRoute(){
   const raw = (location.hash || '').replace(/^#\/?/, '');
-  if (!raw) return { model:'', read:false };
+  if (!raw) return { model:'', read:false, stage:'', idx:0 };
   const parts = raw.split('?');
-  let model = '';
-  try { model = decodeURIComponent(parts[0]); } catch(e){ model = parts[0]; }
-  return { model, read: /(?:^|&)read=1(?:&|$)/.test(parts[1] || '') };
+  const seg = parts[0].split('/').map(s => { try { return decodeURIComponent(s); } catch(e){ return s; } });
+  const stage = ['materials','step','preview'].includes(seg[1]) ? seg[1] : '';
+  return { model:seg[0] || '', stage, idx:Math.max(0, Number(seg[2]) || 0),
+    read: /(?:^|&)read=1(?:&|$)/.test(parts[1] || '') };
+}
+function routeHash(model, stage, idx, read){
+  return '#/' + encodeURIComponent(model)
+    + (stage ? '/' + stage + (stage === 'step' ? '/' + idx : '') : '')
+    + (read ? '?read=1' : '');
 }
 function setReadOnly(v){
   readOnly = !!v;
   document.body.classList.toggle('ro', readOnly);
   $('m-close').textContent = readOnly ? '返回管理页' : '关闭';
-  $('m-back').textContent = readOnly ? '← 返回列表' : '← 返回';
-  $('m-sub').textContent = readOnly ? '只读分享视图 · 免登录查看' : '可勾选包材、填写装箱方式与步骤，上传图片后点保存';
+  $('m-back').textContent = readOnly ? '← 返回列表' : '← 返回主页';
+  $('m-sub').textContent = readOnly ? '只读分享视图 · 免登录查看' : '';
 }
 async function copyShare(model, ev){
   if (ev) ev.stopPropagation();
@@ -1487,7 +1551,8 @@ function renderSteps(){
         + '<input type="text" class="sc-qty" data-sc-qty="'+x.key+'" value="'+esc(u.qty || qtyText(1, total.unit))+'" placeholder="用量" />'
         + '<button type="button" class="sc-del" data-sc-del="'+x.key+'" title="移除本项">×</button></div>';
     }).join('');
-    return '<div class="step" data-idx="'+i+'">'
+    const wizCur = wizard.on && wizard.stage === 'step' && wizard.idx === i;
+    return '<div class="step'+(wizCur?' wiz-current':'')+'" data-idx="'+i+'">'
     + '<div class="step-head"><div class="step-title"><span class="step-no">'+(i+1)+'</span><span>第 '+(i+1)+' 步</span>'
     + '<span class="step-brief">'+(usages.length ? '已选 '+usages.length+' 项包材' : (st.text ? esc(st.text.slice(0,26)) : '未填说明'))+'</span></div>'
     + '<div class="mini-actions">'
@@ -1886,55 +1951,125 @@ async function printSheet(f){
   window.print();
 }
 
-async function openModel(model){
+function bindRoImages(){
+  $('m-view').querySelectorAll('[data-lb-idx]').forEach(a => a.onclick = ev => {
+    ev.preventDefault();
+    openLightbox(roImageList, Number(a.dataset.lbIdx), null);
+  });
+}
+function applyWizard(){
+  const ro = document.body.classList.contains('ro');
+  $('wiz-bar').style.display = ro ? 'none' : '';
+  $('wiz-nav').style.display = ro ? 'none' : '';
+  if (ro) return;
+  const stage = wizard.stage, n = form.steps.length;
+  let pills = '<button type="button" class="wpill'+(stage==='materials'?' on':'')+'" data-wiz-go="materials" data-wiz-idx="0">1 添加包材</button>';
+  for (let i=0;i<n;i++) pills += '<button type="button" class="wpill'+(stage==='step'&&wizard.idx===i?' on':'')+'" data-wiz-go="step" data-wiz-idx="'+i+'">'+(i+2)+' 第 '+(i+1)+' 步</button>';
+  pills += '<button type="button" class="wpill'+(stage==='preview'?' on':'')+'" data-wiz-go="preview" data-wiz-idx="0">预览整个</button>';
+  const bar = $('wiz-bar');
+  bar.innerHTML = pills;
+  bar.querySelectorAll('[data-wiz-go]').forEach(b => b.onclick = () => {
+    const st = b.dataset.wizGo, ix = Number(b.dataset.wizIdx);
+    wizGo(st, ix, false, st !== 'preview');
+  });
+  const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
+  show('wiz-prev', stage === 'step');
+  show('wiz-next-step', stage === 'step');
+  show('wiz-finish', stage === 'step');
+  show('wiz-next', stage === 'materials');
+  show('wiz-edit-back', stage === 'preview');
+  $('wiz-next').textContent = n ? '下一步：编辑第 1 步 →' : '下一步：添加第一步 →';
+  $('m-sub').textContent = stage === 'materials'
+    ? '第 1 页：先添加包材与规格数量，下方可补充产品信息。'
+    : stage === 'step'
+      ? '第 '+(wizard.idx+2)+' 页 · 第 '+(wizard.idx+1)+' 步：填写操作、选用本步包材与用量、上传步骤图。'
+      : '已完成 · 整个包装项目预览：确认后点「保存」，或返回任一步修改。';
+}
+function wizGo(stage, idx, skipPush, replace){
+  if (readOnly || !activeModel) return;
+  wizard.idx = stage === 'step' ? Math.max(0, Number(idx) || 0) : 0;
+  if (stage === 'step') {
+    while (form.steps.length <= wizard.idx) form.steps.push({ text:'', images:[], materials:[] });
+    wizard.lastStep = wizard.idx;
+    expandedStep = wizard.idx;
+  }
+  wizard.stage = stage;
+  if (stage === 'preview') {
+    collectForm();
+    roImageList = [];
+    $('m-view').innerHTML = '<div class="section"><h3>整个包装项目预览</h3><div class="sub">确认无误后点底部「保存」；也可以点上方步骤胶囊或「返回修改」继续调整。</div></div>' + buildReadView(form);
+    bindRoImages();
+  }
+  document.body.dataset.wizStage = stage;
+  applyWizard();
+  renderSteps();
+  if (!skipPush) {
+    const h = routeHash(activeModel, stage, wizard.idx, false);
+    if (location.hash !== h) {
+      const st = { bzPage:activeModel, bzStage:stage, bzIdx:wizard.idx };
+      if (replace) history.replaceState(st, '', SHARE_BASE + h);
+      else history.pushState(st, '', SHARE_BASE + h);
+    }
+  }
+  const body = document.querySelector('#mask .page-body');
+  if (body) body.scrollTop = 0;
+  scheduleDraft();
+}
+async function openModel(model, opts){
+  opts = opts || {};
+  const r = opts.route || parseRoute();
+  const sameEdit = !readOnly && activeModel === model && wizard.on;
   activeModel = model;
   $('m-title').textContent = model + ' · 包装项目';
-  const data = await getProductJson(model);
-  if (!fromHash) {
-    const h = '#/' + encodeURIComponent(model) + (readOnly ? '?read=1' : '');
-    if (location.hash !== h) {
-      if (!readOnly) history.pushState({ bzModal: model }, '', SHARE_BASE + h);
-      else history.replaceState(null, '', SHARE_BASE + h);
-    }
+  const data = sameEdit ? null : await getProductJson(model);
+  if (!fromHash && !opts.noPush) {
+    const stage = readOnly ? '' : (r.stage || 'materials');
+    const idx = stage === 'step' ? r.idx : 0;
+    const h = routeHash(model, stage, idx, readOnly);
+    if (location.hash !== h) history.pushState({ bzPage:model, bzStage:stage, bzIdx:idx }, '', SHARE_BASE + h);
   }
   fromHash = false;
   if (readOnly) {
+    wizard.on = false;
+    document.body.classList.remove('wiz');
+    document.body.removeAttribute('data-wiz-stage');
     roImageList = [];
-    $('m-view').innerHTML = buildReadView(data);
-    $('m-view').querySelectorAll('[data-lb-idx]').forEach(a => a.onclick = ev => {
-      ev.preventDefault();
-      openLightbox(roImageList, Number(a.dataset.lbIdx), null);
-    });
-  } else fillForm(data);
+    $('m-view').innerHTML = data ? buildReadView(data) : '';
+    bindRoImages();
+  } else {
+    wizard.on = true;
+    document.body.classList.add('wiz');
+    if (!sameEdit) {
+      fillForm(data);
+      wizard.lastStep = Math.max(0, form.steps.length - 1);
+    }
+    wizGo(r.stage || 'materials', r.stage === 'step' ? r.idx : 0, true);
+  }
   const cover = (existingImages.get(model) || {}).url;
   $('m-preview').innerHTML = cover ? '<img src="'+esc(cover)+'" alt="">' : '';
   $('mask').classList.add('show');
+  document.body.classList.add('page-open');
 }
 function doCloseModal(){
+  closeLightbox();
   $('mask').classList.remove('show');
-  if (location.hash) history.replaceState(null, '', SHARE_BASE);
+  document.body.classList.remove('page-open');
+  wizard.on = false;
+  document.body.removeAttribute('data-wiz-stage');
 }
 function closeModel(){
-  closeLightbox();
-  if (readOnly) {
-    history.replaceState(null, '', SHARE_BASE);
-    setReadOnly(false);
-    $('mask').classList.remove('show');
-    render();
-    return;
-  }
-  if (history.state && history.state.bzModal) { history.back(); return; }
+  if (readOnly) { setReadOnly(false); history.replaceState(null, '', SHARE_BASE); doCloseModal(); render(); return; }
+  history.pushState({}, '', SHARE_BASE);
   doCloseModal();
+  render();
 }
 function applyRoute(){
   const r = parseRoute();
   setReadOnly(r.read);
   if (r.model && models.some(m => m.name === r.model)) {
     fromHash = true;
-    openModel(r.model).catch(e => setStatus('加载失败：' + e.message, 'err'));
-  } else if (!r.model) {
-    $('mask').classList.remove('show');
-  }
+    openModel(r.model, { route:r }).catch(e => setStatus('加载失败：' + e.message, 'err'));
+  } else doCloseModal();
 }
 
 async function compressImage(file){
@@ -2214,6 +2349,15 @@ $('filter').onclick = e => {
 };
 $('m-back').onclick = closeModel;
 $('m-close').onclick = closeModel;
+$('wiz-prev').onclick = () => {
+  if (wizard.stage !== 'step') return;
+  if (wizard.idx > 0) wizGo('step', wizard.idx - 1, false, true);
+  else wizGo('materials', 0, false, true);
+};
+$('wiz-next').onclick = () => wizGo('step', 0);
+$('wiz-next-step').onclick = () => wizGo('step', wizard.idx + 1);
+$('wiz-finish').onclick = () => wizGo('preview', 0);
+$('wiz-edit-back').onclick = () => wizGo('step', wizard.lastStep || 0, false, true);
 $('m-share').onclick = () => activeModel && copyShare(activeModel);
 $('btn-export-sheet').onclick = exportCurrentSheet;
 $('btn-print').onclick = () => {
@@ -2293,6 +2437,7 @@ $('draft-restore').onclick = () => {
   const d = getDraft(activeModel);
   if (d && d.form) {
     fillForm(d.form);
+    if (wizard.on) wizGo(wizard.stage, wizard.lastStep || 0, true);
     $('draft-bar').classList.remove('show');
     showToast('已恢复本地草稿，记得点保存。', 'ok');
   }
@@ -2307,23 +2452,24 @@ $('btn-restore-cover').onclick = () => {
 $('m-edit').addEventListener('input', scheduleDraft);
 $('quick-toggle').onclick = () => setQuickOpen($('quick-body').style.display === 'none');
 $('btn-add-step').onclick = () => {
-  form.steps.push({ text:'', images:[], materials:[] }); expandedStep = -1; renderSteps(); scheduleDraft();
-  const ta = $('steps').querySelectorAll('.step-text');
+  form.steps.push({ text:'', images:[], materials:[] });
+  if (wizard.on && wizard.stage !== 'preview') wizGo('step', form.steps.length - 1);
+  else { expandedStep = -1; renderSteps(); scheduleDraft(); }
+  const ta = $('steps').querySelectorAll('.step.wiz-current .step-text');
   if (ta.length) { const last = ta[ta.length-1]; last.focus(); last.scrollIntoView({ behavior:'smooth', block:'center' }); }
 };
 $('btn-steps-gen').onclick = () => {
   const lines = ($('steps-quick').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   if (!lines.length) { showToast('先写几行步骤，每行一步。', 'err'); return; }
+  const first = form.steps.length;
   for (const line of lines) form.steps.push({ text:line, images:[], materials:[] });
   $('steps-quick').value = '';
-  expandedStep = -1;
   setQuickOpen(false);
-  renderSteps();
-  scheduleDraft();
+  if (wizard.on && wizard.stage !== 'preview') wizGo('step', first);
+  else { expandedStep = -1; renderSteps(); scheduleDraft(); }
   showToast('已生成 ' + lines.length + ' 步，可逐选用包材、填用量、传图片。', 'ok');
-  $('steps').scrollIntoView({ behavior:'smooth', block:'start' });
 };
-document.querySelectorAll('#mask > .modal > .section .upload input[type=file]').forEach(inp => inp.onchange = () => {
+document.querySelectorAll('#mask .wiz-page > .section .upload input[type=file]').forEach(inp => inp.onchange = () => {
   const files = Array.from(inp.files || []);
   inp.value = '';
   if (files.length) uploadFiles(files, inp.dataset.target).catch(e => { setStatus('上传失败：' + e.message, 'err'); showToast('上传失败：' + e.message, 'err'); });
